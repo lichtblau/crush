@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/crush/internal/config"
 	"github.com/charmbracelet/crush/internal/permission"
 	"github.com/charmbracelet/crush/internal/question"
 	"github.com/charmbracelet/crush/internal/ui/dialog"
@@ -89,13 +90,14 @@ func TestClickingInlineChoiceFocusesEditor(t *testing.T) {
 func TestDialogOpenedByUpdateEndsConversationDrag(t *testing.T) {
 	t.Parallel()
 	u := newFrameTestUI(t)
+	u.com.Config().Options = &config.Options{TUI: &config.TUIOptions{}}
 	u.chat.SetMessages(frameTestItems("message")[:12]...)
 	u.layout.main = image.Rect(3, 2, 43, 12)
 	u.chat.SetSize(40, 10)
 	u.chat.ScrollToTop()
 	u.Update(tea.MouseClickMsg{X: 10, Y: 4, Button: tea.MouseLeft})
-	u.Update(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
-	require.True(t, u.dialog.ContainsDialog(dialog.QuitID))
+	u.Update(tea.KeyPressMsg{Code: 'p', Mod: tea.ModAlt})
+	require.True(t, u.dialog.ContainsDialog(dialog.CommandsID))
 	u.dialog.CloseFrontDialog()
 	u.Update(tea.MouseMotionMsg{X: 20, Y: 6, Button: tea.MouseLeft})
 	require.False(t, u.chat.HasHighlight(), "opening the dialog ended the drag")

@@ -2290,8 +2290,7 @@ func (m *UI) setSessionMessagesWithBusy(msgs []message.Message, dispatchBusy map
 // later is the only sign it finished. On a live run that report arrives as
 // an event, but a session read back from storage has to recover it from the
 // transcript: without this every subagent that finished long ago would look
-// like it is still working, in the transcript, the sidebar, the header count
-// and the warning shown when quitting.
+// like it is still working in the transcript, sidebar, and header count.
 //
 // Only the latest dispatch under a label can still be working, and only if
 // it has not reported since. Even then it may have been cut off when Crush
@@ -3287,8 +3286,7 @@ func (m *UI) handleDialogAction(action dialog.Action) tea.Cmd {
 		})
 		m.dialog.CloseDialog(dialog.CommandsID)
 	case dialog.ActionQuit:
-		m.quitting = true
-		cmds = append(cmds, tea.Quit)
+		return m.quit()
 	case dialog.ActionEnableDockerMCP:
 		m.dialog.CloseDialog(dialog.CommandsID)
 		cmds = append(cmds, m.enableDockerMCP)
@@ -3962,13 +3960,8 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 		}
 	}
 
-	if key.Matches(msg, m.keyMap.Quit) && !m.dialog.ContainsDialog(dialog.QuitID) {
-		// Always handle quit keys first
-		if cmd := m.openQuitDialog(); cmd != nil {
-			cmds = append(cmds, cmd)
-		}
-
-		return tea.Batch(cmds...)
+	if key.Matches(msg, m.keyMap.Quit) {
+		return m.quit()
 	}
 
 	if m.handleModeMenuKey(msg) {
@@ -4064,6 +4057,8 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 			}
 
 			switch {
+			case key.Matches(msg, m.keyMap.Editor.QuitEmpty) && m.textarea.Value() == "" && len(m.attachments.List()) == 0 && !m.bangMode:
+				return m.quit()
 			case key.Matches(msg, m.keyMap.ShiftTab):
 				if cmd := m.toggleInputMode(); cmd != nil {
 					cmds = append(cmds, cmd)
@@ -4108,7 +4103,7 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 
 				value = strings.TrimSpace(value)
 				if value == "exit" || value == "quit" {
-					return m.openQuitDialog()
+					return m.quit()
 				}
 
 				if m.bangMode {
@@ -6804,10 +6799,6 @@ func (m *UI) openDialog(id string) tea.Cmd {
 		m.openChannelsDialog()
 	case dialog.TerminalsID:
 		m.openTerminalsDialog()
-	case dialog.QuitID:
-		if cmd := m.openQuitDialog(); cmd != nil {
-			cmds = append(cmds, cmd)
-		}
 	case dialog.ModeMenuID:
 		m.openModeMenu(false)
 	default:
@@ -6817,17 +6808,9 @@ func (m *UI) openDialog(id string) tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
-// openQuitDialog opens the quit confirmation dialog.
-func (m *UI) openQuitDialog() tea.Cmd {
-	if m.dialog.ContainsDialog(dialog.QuitID) {
-		// Bring to front
-		m.dialog.BringToFront(dialog.QuitID)
-		return nil
-	}
-
-	quitDialog := dialog.NewQuit(m.com, m.runningSubAgents())
-	m.dialog.OpenDialog(quitDialog)
-	return nil
+func (m *UI) quit() tea.Cmd {
+	m.quitting = true
+	return tea.Quit
 }
 
 // openModelsDialog opens the models dialog.

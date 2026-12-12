@@ -49,7 +49,7 @@ func TestHintSurfacesFollowKeyGlyphsOption(t *testing.T) {
 		{
 			name:       "on",
 			glyphs:     true,
-			header:     "⌃d",
+			header:     "⌥i",
 			onboarding: "⌥p",
 			pills:      "⌃t",
 			quit:       "⌃c",
@@ -60,7 +60,7 @@ func TestHintSurfacesFollowKeyGlyphsOption(t *testing.T) {
 		{
 			name:       "off",
 			glyphs:     false,
-			header:     "ctrl+d",
+			header:     "alt+i",
 			onboarding: "alt+p",
 			pills:      "ctrl+t",
 			quit:       "ctrl+c",

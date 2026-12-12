@@ -31,6 +31,10 @@ Type a prompt and hit <kbd>enter</kbd>. At the bottom of the screen is your
 prompt box — and if you'd rather write a longer message in your editor of
 choice, <kbd>ctrl+o</kbd> opens it in `$EDITOR`.
 
+Press <kbd>ctrl+d</kbd> at an empty prompt to quit. When editing text, it deletes
+forward instead. <kbd>ctrl+c</kbd> quits immediately without confirmation, and
+<kbd>alt+i</kbd> toggles the details panel in compact mode.
+
 ![Crush doing its thing](/img/crush/main-page.png)
 
 Let's have Crush build something. A small CLI that uses

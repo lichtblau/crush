@@ -210,8 +210,7 @@ func renderHeaderDetails(
 		parts = append(parts, quota)
 	}
 
-	const keystroke = "ctrl+d"
-	keystrokeLabel := keyhint.Label(keystroke)
+	keystrokeLabel := keyhint.Label(detailsKey)
 	switch {
 	case !detailsToggle:
 	case detailsOpen:

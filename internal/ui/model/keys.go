@@ -2,6 +2,8 @@ package model
 
 import "charm.land/bubbles/v2/key"
 
+const detailsKey = "alt+i"
+
 type KeyMap struct {
 	Editor struct {
 		SendMessage key.Binding
@@ -11,6 +13,7 @@ type KeyMap struct {
 		PasteImage  key.Binding
 		MentionFile key.Binding
 		Commands    key.Binding
+		QuitEmpty   key.Binding
 
 		// Attachments key maps
 		AttachmentDeleteMode key.Binding
@@ -168,6 +171,7 @@ func DefaultKeyMap() KeyMap {
 		key.WithKeys("/"),
 		key.WithHelp("/", "commands"),
 	)
+	km.Editor.QuitEmpty = key.NewBinding(key.WithKeys("ctrl+d"))
 	km.Editor.AttachmentDeleteMode = key.NewBinding(
 		key.WithKeys("ctrl+r"),
 		key.WithHelp("ctrl+r+{i}", "delete attachment at index i"),
@@ -216,8 +220,8 @@ func DefaultKeyMap() KeyMap {
 		key.WithHelp("tab", "change focus"),
 	)
 	km.Chat.Details = key.NewBinding(
-		key.WithKeys("ctrl+d"),
-		key.WithHelp("ctrl+d", "toggle details"),
+		key.WithKeys(detailsKey),
+		key.WithHelp(detailsKey, "toggle details"),
 	)
 	km.Chat.TogglePills = key.NewBinding(
 		key.WithKeys("ctrl+t", "ctrl+space"),

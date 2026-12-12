@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/crush/internal/message"
 	"github.com/charmbracelet/crush/internal/session"
 	"github.com/charmbracelet/crush/internal/ui/completions"
 	"github.com/charmbracelet/crush/internal/ui/dialog"
@@ -110,4 +111,45 @@ func TestPromptEmacsVerticalMovement(t *testing.T) {
 
 	u.handleKeyPressMsg(tea.KeyPressMsg{Code: tea.KeyUp})
 	require.Equal(t, "older prompt", u.textarea.Value())
+}
+
+func TestPromptCtrlD(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name     string
+		text     string
+		wantText string
+		focus    uiFocusState
+		hasDraft bool
+		wantQuit bool
+	}{
+		{name: "empty prompt", focus: uiFocusEditor, wantQuit: true},
+		{name: "forward delete", focus: uiFocusEditor, text: "ab", wantText: "b"},
+		{name: "delete last character", focus: uiFocusEditor, text: "a"},
+		{name: "attachment draft", focus: uiFocusEditor, hasDraft: true},
+		{name: "chat focus", focus: uiFocusMain},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			u := newSelectionTestUI()
+			u.keyMap = DefaultKeyMap()
+			u.isCompact = true
+			u.focus = tc.focus
+			u.textarea.SetValue(tc.text)
+			u.textarea.MoveToBegin()
+			if tc.hasDraft {
+				u.attachments.Update(message.Attachment{FilePath: "draft.txt"})
+			}
+
+			_, cmd := u.Update(tea.KeyPressMsg{Code: 'd', Mod: tea.ModCtrl})
+			require.Equal(t, tc.wantQuit, u.quitting)
+			require.False(t, u.dialog.HasDialogs())
+			require.False(t, u.detailsOpen)
+			require.Equal(t, tc.wantText, u.textarea.Value())
+			if tc.wantQuit {
+				require.Equal(t, []tea.Msg{tea.QuitMsg{}}, runCmdSync(cmd))
+			}
+		})
+	}
 }
