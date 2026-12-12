@@ -127,21 +127,31 @@ func TestPromptEmacsHorizontalMovement(t *testing.T) {
 		CatwalkCfg: catwalk.Model{ID: "vision", Capabilities: catwalk.Capabilities{Vision: true}},
 		ModelCfg:   config.SelectedModel{Model: "vision"},
 	}
-	u.textarea.SetValue("ab")
+	u.textarea.SetValue("one two")
 	u.textarea.MoveToBegin()
 	require.True(t, u.currentModelSupportsImages())
 
 	u.handleKeyPressMsg(tea.KeyPressMsg{Code: 'f', Mod: tea.ModCtrl})
 	require.Equal(t, 1, u.textarea.Column())
-	require.Equal(t, "ab", u.textarea.Value())
+	require.Equal(t, "one two", u.textarea.Value())
 	require.False(t, u.dialog.HasDialogs())
 
-	attach := tea.KeyPressMsg{Code: 'f', Mod: tea.ModAlt}
-	require.Equal(t, "alt+f", attach.String())
+	forwardWord := tea.KeyPressMsg{Code: 'f', Mod: tea.ModAlt}
+	require.Equal(t, "alt+f", forwardWord.String())
+	u.handleKeyPressMsg(forwardWord)
+	require.Equal(t, 3, u.textarea.Column())
+	require.Equal(t, "one two", u.textarea.Value())
+	require.False(t, u.dialog.HasDialogs())
+
+	u.handleKeyPressMsg(tea.KeyPressMsg{Code: 'b', Mod: tea.ModAlt})
+	require.Equal(t, 0, u.textarea.Column())
+
+	attach := tea.KeyPressMsg{Code: 'a', Mod: tea.ModAlt}
+	require.Equal(t, "alt+a", attach.String())
 	u.handleKeyPressMsg(attach)
 	require.True(t, u.dialog.HasDialogs())
-	require.Equal(t, 1, u.textarea.Column())
-	require.Equal(t, "ab", u.textarea.Value())
+	require.Equal(t, 0, u.textarea.Column())
+	require.Equal(t, "one two", u.textarea.Value())
 }
 
 func TestPromptCtrlD(t *testing.T) {

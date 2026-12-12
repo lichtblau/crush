@@ -152,8 +152,8 @@ func DefaultKeyMap() KeyMap {
 		key.WithHelp("ctrl+j", "newline"),
 	)
 	km.Editor.AddImage = key.NewBinding(
-		key.WithKeys("alt+f"),
-		key.WithHelp("alt+f", "add image"),
+		key.WithKeys("alt+a"),
+		key.WithHelp("alt+a", "add image"),
 	)
 	km.Editor.PasteImage = key.NewBinding(
 		key.WithKeys("ctrl+v"),
@@ -208,8 +208,8 @@ func DefaultKeyMap() KeyMap {
 		key.WithHelp("alt+n", "new session"),
 	)
 	km.Chat.AddAttachment = key.NewBinding(
-		key.WithKeys("alt+f"),
-		key.WithHelp("alt+f", "add attachment"),
+		key.WithKeys("alt+a"),
+		key.WithHelp("alt+a", "add attachment"),
 	)
 	km.Chat.Cancel = key.NewBinding(
 		key.WithKeys("esc", "alt+esc"),

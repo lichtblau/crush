@@ -527,10 +527,10 @@ func TestAgentDrivenTerminalCtrlFTogglesFullscreen(t *testing.T) {
 	require.Equal(t, ghostRows, gotRows)
 }
 
-// TestUserTerminalAltFStaysEditorKey checks that a user-owned terminal
-// keeps alt+f as the editor's attachment key while the user is typing;
+// TestUserTerminalAltAStaysEditorKey checks that a user-owned terminal
+// keeps alt+a as the editor's attachment key while the user is typing;
 // only a focused terminal toggles fullscreen.
-func TestUserTerminalAltFStaysEditorKey(t *testing.T) {
+func TestUserTerminalAltAStaysEditorKey(t *testing.T) {
 	u, _ := newAttachedTerminalUI(t)
 	u.attachments = attachments.New(nil, attachments.Keymap{})
 	u.keyMap = DefaultKeyMap()
@@ -540,8 +540,8 @@ func TestUserTerminalAltFStaysEditorKey(t *testing.T) {
 	_ = u.cycleTerminalFocus()
 	require.Equal(t, uiFocusEditor, u.focus)
 
-	u.handleKeyPressMsg(tea.KeyPressMsg{Code: 'f', Mod: tea.ModAlt})
-	require.False(t, u.activeTerminal.fullscreen, "alt+f must stay the editor's attach key")
+	u.handleKeyPressMsg(tea.KeyPressMsg{Code: 'a', Mod: tea.ModAlt})
+	require.False(t, u.activeTerminal.fullscreen, "alt+a must stay the editor's attach key")
 }
 
 // TestNewSessionHidesTerminalKeepingProcess checks that starting a new
