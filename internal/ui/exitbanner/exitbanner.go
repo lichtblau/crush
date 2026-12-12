@@ -66,8 +66,8 @@ func logoSection(t *styles.Styles, contentWidth int) string {
 		t.ExitBanner.Text.Width(contentWidth).Render("Thanks for using Crush! "+randomExitMessage())
 }
 
-// sessionResumeLines returns the "Session  <title>\nContinue crush -s <hash>"
-// pair used by the exit banner.
+// sessionResumeLines returns the session title, followed by the resume label
+// and command on separate lines.
 func sessionResumeLines(t *styles.Styles, sess *session.Session, contentWidth int) string {
 	title := strings.ReplaceAll(sess.Title, "\n", " ")
 
@@ -79,8 +79,9 @@ func sessionResumeLines(t *styles.Styles, sess *session.Session, contentWidth in
 
 	hash := session.HashID(sess.ID)[:7]
 	sessionLine := t.ExitBanner.Label.Render("Session  ") + t.ExitBanner.Text.Render(title)
-	continueLine := t.ExitBanner.Label.Render("Continue ") + t.ExitBanner.Text.Render("crush -s "+hash)
-	return sessionLine + "\n" + continueLine
+	continueLine := t.ExitBanner.Label.Render("Continue")
+	resumeCommand := t.ExitBanner.Text.Render("crush -s " + hash)
+	return sessionLine + "\n" + continueLine + "\n" + resumeCommand
 }
 
 // randomExitMessage returns a random exit message.

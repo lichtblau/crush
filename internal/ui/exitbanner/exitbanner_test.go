@@ -94,11 +94,15 @@ func TestRender(t *testing.T) {
 	}
 }
 
-func TestRenderCompactIsExactlyTwoLines(t *testing.T) {
+func TestRenderCompactPutsResumeCommandOnOwnLine(t *testing.T) {
 	t.Parallel()
 
 	got := Render(&testStyles, config.ExitBannerCompact, testSession(), 100)
-	require.Len(t, strings.Split(got, "\n"), 2)
+	require.Equal(t, []string{
+		"Session  Fix the flaky test",
+		"Continue",
+		"crush -s 3d4a966",
+	}, strings.Split(ansi.Strip(got), "\n"))
 }
 
 func TestRenderTruncatesLongTitles(t *testing.T) {
@@ -121,7 +125,7 @@ func TestRenderFlattensNewlinesInTitles(t *testing.T) {
 	sess.Title = "first\nsecond"
 
 	got := Render(&testStyles, config.ExitBannerCompact, sess, 100)
-	require.Len(t, strings.Split(got, "\n"), 2)
+	require.Len(t, strings.Split(got, "\n"), 3)
 	require.Contains(t, got, "first second")
 }
 
@@ -164,7 +168,8 @@ func TestRenderUsesActiveTheme(t *testing.T) {
 			t.Parallel()
 			got := Render(&theme, banner, testSession(), 100)
 			require.Contains(t, got, "\x1b[1mSession  \x1b[mFix the flaky test")
-			require.Contains(t, got, "\x1b[1mContinue \x1b[mcrush -s 3d4a966")
+			require.Contains(t, got, "\x1b[1mContinue\x1b[m")
+			require.Contains(t, got, "crush -s 3d4a966")
 			if banner == config.ExitBannerDefault {
 				require.Contains(t, got, "38;2;86;205;120m")
 				require.Contains(t, got, "\n   Thanks for using Crush!")
