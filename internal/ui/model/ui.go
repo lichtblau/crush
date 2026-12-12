@@ -2042,13 +2042,15 @@ func (m *UI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		cmds = append(cmds, m.status.Show(msg))
 	case app.UpdateAvailableMsg:
 		text := fmt.Sprintf("Crush update available: v%s → v%s.", msg.CurrentVersion, msg.LatestVersion)
+		ttl := 10 * time.Second
 		if msg.IsDevelopment {
 			text = fmt.Sprintf("This is a development version of Crush. The latest version is v%s.", msg.LatestVersion)
+			ttl = time.Second
 		}
 		cmds = append(cmds, m.status.Show(util.InfoMsg{
 			Type: util.InfoTypeUpdate,
 			Msg:  text,
-			TTL:  10 * time.Second,
+			TTL:  ttl,
 		}))
 	case app.CatalogsRefreshedMsg:
 		if models, ok := m.dialog.Dialog(dialog.ModelsID).(*dialog.Models); ok {
