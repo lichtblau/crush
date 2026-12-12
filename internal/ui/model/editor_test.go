@@ -6,10 +6,13 @@ import (
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/catwalk/v3/pkg/catwalk"
+	"github.com/charmbracelet/crush/internal/config"
 	"github.com/charmbracelet/crush/internal/message"
 	"github.com/charmbracelet/crush/internal/session"
 	"github.com/charmbracelet/crush/internal/ui/completions"
 	"github.com/charmbracelet/crush/internal/ui/dialog"
+	"github.com/charmbracelet/crush/internal/workspace"
 	"github.com/stretchr/testify/require"
 )
 
@@ -111,6 +114,34 @@ func TestPromptEmacsVerticalMovement(t *testing.T) {
 
 	u.handleKeyPressMsg(tea.KeyPressMsg{Code: tea.KeyUp})
 	require.Equal(t, "older prompt", u.textarea.Value())
+}
+
+func TestPromptEmacsHorizontalMovement(t *testing.T) {
+	t.Parallel()
+
+	u := newSelectionTestUI()
+	u.keyMap = DefaultKeyMap()
+	u.com.Workspace = &testWorkspace{}
+	u.agentReady = true
+	u.agentModel = workspace.AgentModel{
+		CatwalkCfg: catwalk.Model{ID: "vision", Capabilities: catwalk.Capabilities{Vision: true}},
+		ModelCfg:   config.SelectedModel{Model: "vision"},
+	}
+	u.textarea.SetValue("ab")
+	u.textarea.MoveToBegin()
+	require.True(t, u.currentModelSupportsImages())
+
+	u.handleKeyPressMsg(tea.KeyPressMsg{Code: 'f', Mod: tea.ModCtrl})
+	require.Equal(t, 1, u.textarea.Column())
+	require.Equal(t, "ab", u.textarea.Value())
+	require.False(t, u.dialog.HasDialogs())
+
+	attach := tea.KeyPressMsg{Code: 'f', Mod: tea.ModAlt}
+	require.Equal(t, "alt+f", attach.String())
+	u.handleKeyPressMsg(attach)
+	require.True(t, u.dialog.HasDialogs())
+	require.Equal(t, 1, u.textarea.Column())
+	require.Equal(t, "ab", u.textarea.Value())
 }
 
 func TestPromptCtrlD(t *testing.T) {

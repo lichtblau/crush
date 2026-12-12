@@ -3946,7 +3946,7 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 	// normal dialog routing. While it holds focus it takes every key
 	// (ctrl+c must reach the child process, so this runs before the quit
 	// check); while docked and unfocused only tab, its quit key, and
-	// fullscreen (away from the editor, where ctrl+f attaches files) are
+	// fullscreen (away from the editor, where alt+f attaches files) are
 	// intercepted, so the editor and chat keep working around it.
 	if terminal := m.frontTerminal(); terminal != nil {
 		quit, fullscreen := terminal.Keys()

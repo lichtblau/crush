@@ -541,7 +541,7 @@ func (c *Commands) defaultCommands() []*CommandItem {
 		agentCfg := cfgPrime.Agents[config.AgentCoder]
 		model := cfgPrime.GetModelByType(agentCfg.Model)
 		if model != nil && model.Capabilities.Vision {
-			commands = append(commands, NewCommandItem(c.com.Styles, "file_picker", "Open File Picker", "ctrl+f", ActionOpenDialog{
+			commands = append(commands, NewCommandItem(c.com.Styles, "file_picker", "Open File Picker", "alt+f", ActionOpenDialog{
 				DialogID: FilePickerID,
 			}))
 		}
