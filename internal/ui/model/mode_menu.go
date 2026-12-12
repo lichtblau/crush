@@ -65,7 +65,7 @@ func (m *UI) defaultMode() dialog.Mode {
 			}
 		}
 	}
-	return dialog.ModeNormal
+	return dialog.ModeYolo
 }
 
 // setDefaultMode makes mode the one Crush starts in, saved to the global

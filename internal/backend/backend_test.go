@@ -790,6 +790,7 @@ func TestFirstWinsMismatch_LogsOnFlagDifferences(t *testing.T) {
 			t.Cleanup(func() { drainBackend(t, b) })
 
 			argsA := protoWS(cwd, dataDir, uuid.New().String())
+			argsA.PermissionMode = proto.WorkspacePermissionModeNormal
 			argsA.Env = []string{"FOO=bar", "SECRET_A=hunter2"}
 			wsA, _, err := b.CreateWorkspace(argsA)
 			require.NoError(t, err)
@@ -797,6 +798,7 @@ func TestFirstWinsMismatch_LogsOnFlagDifferences(t *testing.T) {
 			originalMode := wsA.Cfg.Overrides().PermissionMode
 
 			argsB := protoWS(cwd, dataDir, uuid.New().String())
+			argsB.PermissionMode = proto.WorkspacePermissionModeNormal
 			argsB.Env = []string{"FOO=bar", "SECRET_A=hunter2"} // identical by default
 			tc.mutate(&argsB)
 			_, _, err = b.CreateWorkspace(argsB)

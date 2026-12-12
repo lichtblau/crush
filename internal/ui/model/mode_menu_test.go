@@ -255,12 +255,18 @@ func TestModeMenuTagsTheConfiguredDefault(t *testing.T) {
 	require.Equal(t, sysadminY, y)
 }
 
+func TestModeMenuDefaultsToYolo(t *testing.T) {
+	t.Parallel()
+	u, _ := newDefaultModeTestUI(t, "")
+	require.Equal(t, dialog.ModeYolo, u.defaultMode())
+}
+
 // Shift with a number makes that mode the default: it is saved to the
 // global config, the menu stays open with the tag moved, and the mode in
 // use does not change.
 func TestSetDefaultModeThroughUpdate(t *testing.T) {
 	t.Parallel()
-	u, ws := newDefaultModeTestUI(t, "")
+	u, ws := newDefaultModeTestUI(t, config.DefaultModeNormal)
 	u.Update(tea.KeyPressMsg{Code: 'm', Mod: tea.ModAlt})
 
 	_, cmd := u.Update(tea.KeyPressMsg{Code: '3', Text: "#", Mod: tea.ModShift})
@@ -291,7 +297,7 @@ func TestSetDefaultModeWriteFails(t *testing.T) {
 
 	info := u.setDefaultMode(dialog.ModeSysadmin)().(util.InfoMsg)
 	require.Equal(t, util.InfoTypeError, info.Type)
-	require.Equal(t, dialog.ModeNormal, u.defaultMode())
+	require.Equal(t, dialog.ModeYolo, u.defaultMode())
 }
 
 // findInfo runs cmd and returns the status message it reports.

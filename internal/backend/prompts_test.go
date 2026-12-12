@@ -10,6 +10,7 @@ import (
 	"github.com/charmbracelet/crush/internal/app"
 	"github.com/charmbracelet/crush/internal/db"
 	"github.com/charmbracelet/crush/internal/permission"
+	"github.com/charmbracelet/crush/internal/proto"
 	"github.com/charmbracelet/crush/internal/pubsub"
 	"github.com/charmbracelet/crush/internal/question"
 	"github.com/charmbracelet/crush/internal/session"
@@ -287,7 +288,9 @@ func TestCreateWorkspace_PermissionPromptsWaitPerTopLevelSession(t *testing.T) {
 	b := New(context.Background(), nil, func() {})
 	b.SetCreateGrace(2 * time.Second)
 	t.Cleanup(func() { drainBackend(t, b) })
-	ws, _, err := b.CreateWorkspace(protoWS(t.TempDir(), t.TempDir(), uuid.New().String()))
+	args := protoWS(t.TempDir(), t.TempDir(), uuid.New().String())
+	args.PermissionMode = proto.WorkspacePermissionModeNormal
+	ws, _, err := b.CreateWorkspace(args)
 	require.NoError(t, err)
 
 	ctx, cancel := context.WithCancel(t.Context())
