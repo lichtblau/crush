@@ -34,12 +34,12 @@ func DefaultKeyMap() KeyMap {
 			key.WithHelp("esc", "cancel"),
 		),
 		DownInsert: key.NewBinding(
-			key.WithKeys("ctrl+n"),
-			key.WithHelp("ctrl+n", "insert next"),
+			key.WithKeys("alt+down"),
+			key.WithHelp("alt+down", "insert next"),
 		),
 		UpInsert: key.NewBinding(
-			key.WithKeys("ctrl+p"),
-			key.WithHelp("ctrl+p", "insert previous"),
+			key.WithKeys("alt+up"),
+			key.WithHelp("alt+up", "insert previous"),
 		),
 	}
 }

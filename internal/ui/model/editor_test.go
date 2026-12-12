@@ -5,6 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/crush/internal/session"
+	"github.com/charmbracelet/crush/internal/ui/completions"
 	"github.com/charmbracelet/crush/internal/ui/dialog"
 	"github.com/stretchr/testify/require"
 )
@@ -66,4 +69,45 @@ func TestOpenEditorMsgReplacesComposer(t *testing.T) {
 	ui, ok := updated.(*UI)
 	require.True(t, ok)
 	require.Equal(t, "edited in vim", ui.textarea.Value())
+}
+
+func TestPromptEmacsVerticalMovement(t *testing.T) {
+	t.Parallel()
+
+	u := newSelectionTestUI()
+	u.keyMap = DefaultKeyMap()
+	u.com.Workspace = &testWorkspace{}
+	u.session = &session.Session{ID: "current"}
+	u.promptHistory.messages = []string{"older prompt"}
+	u.promptHistory.index = -1
+
+	const draft = "first line\n@file"
+	u.textarea.SetValue(draft)
+	u.textarea.MoveToEnd()
+	u.textarea.SetCursorColumn(2)
+
+	sty := u.com.Styles.Completions
+	u.completions = completions.New(sty.Normal, sty.Focused, sty.Match)
+	u.completions.SetItems([]completions.FileCompletionValue{{Path: "file.go"}}, nil)
+	u.completionsOpen = true
+	u.completionsStartIndex = len("first line\n")
+
+	u.handleKeyPressMsg(tea.KeyPressMsg{Code: 'p', Mod: tea.ModCtrl})
+	require.Equal(t, 0, u.textarea.Line())
+	require.Equal(t, 2, u.textarea.Column())
+	require.False(t, u.completionsOpen)
+	require.False(t, u.dialog.HasDialogs())
+
+	u.handleKeyPressMsg(tea.KeyPressMsg{Code: 'n', Mod: tea.ModCtrl})
+	require.Equal(t, 1, u.textarea.Line())
+	require.Equal(t, 2, u.textarea.Column())
+	require.True(t, u.hasSession())
+
+	u.textarea.MoveToBegin()
+	u.handleKeyPressMsg(tea.KeyPressMsg{Code: 'p', Mod: tea.ModCtrl})
+	require.Equal(t, draft, u.textarea.Value())
+	require.Equal(t, -1, u.promptHistory.index)
+
+	u.handleKeyPressMsg(tea.KeyPressMsg{Code: tea.KeyUp})
+	require.Equal(t, "older prompt", u.textarea.Value())
 }

@@ -9,7 +9,7 @@ Crush ships with built-in color themes.
 
 #### Switching Themes
 
-Open the command palette with `ctrl+p`, select **Themes**, and browse the
+Open the command palette with `alt+p`, select **Themes**, and browse the
 list. The UI previews each theme as you navigate, and pressing `enter`
 confirms the selection. Press `esc` to cancel and revert.
 

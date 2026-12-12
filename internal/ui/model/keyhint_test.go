@@ -50,7 +50,7 @@ func TestHintSurfacesFollowKeyGlyphsOption(t *testing.T) {
 			name:       "on",
 			glyphs:     true,
 			header:     "⌃d",
-			onboarding: "⌃p",
+			onboarding: "⌥p",
 			pills:      "⌃t",
 			quit:       "⌃c",
 			paste:      "⌃⇧v",
@@ -61,7 +61,7 @@ func TestHintSurfacesFollowKeyGlyphsOption(t *testing.T) {
 			name:       "off",
 			glyphs:     false,
 			header:     "ctrl+d",
-			onboarding: "ctrl+p",
+			onboarding: "alt+p",
 			pills:      "ctrl+t",
 			quit:       "ctrl+c",
 			paste:      "ctrl+shift+v",
@@ -83,6 +83,7 @@ func TestHintSurfacesFollowKeyGlyphsOption(t *testing.T) {
 
 			t.Run("onboarding", func(t *testing.T) {
 				u := newTestUI()
+				u.keyMap = DefaultKeyMap()
 				u.com.Workspace = &testWorkspace{cfg: &config.Config{
 					Options: &config.Options{InitializeAs: "AGENTS.md"},
 				}}

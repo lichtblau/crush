@@ -100,8 +100,8 @@ func DefaultKeyMap() KeyMap {
 			key.WithHelp("ctrl+g", "more"),
 		),
 		Commands: key.NewBinding(
-			key.WithKeys("ctrl+p"),
-			key.WithHelp("ctrl+p", "commands"),
+			key.WithKeys("alt+p"),
+			key.WithHelp("alt+p", "commands"),
 		),
 		Models: key.NewBinding(
 			key.WithKeys("ctrl+m", "ctrl+l"),
@@ -200,8 +200,8 @@ func DefaultKeyMap() KeyMap {
 	)
 
 	km.Chat.NewSession = key.NewBinding(
-		key.WithKeys("ctrl+n"),
-		key.WithHelp("ctrl+n", "new session"),
+		key.WithKeys("alt+n"),
+		key.WithHelp("alt+n", "new session"),
 	)
 	km.Chat.AddAttachment = key.NewBinding(
 		key.WithKeys("ctrl+f"),
