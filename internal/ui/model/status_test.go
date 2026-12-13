@@ -27,6 +27,37 @@ func drawStatusLines(t *testing.T, st *Status, w, h int) []string {
 	return lines
 }
 
+func TestStatusDrawWrapsShortHelp(t *testing.T) {
+	t.Parallel()
+	u := newPrismTestUI()
+	u.attachments = attachments.New(nil, attachments.Keymap{})
+	st := u.status
+	st.helpKm = u
+	st.SetMode(uiInputModePlan, permission.PermissionModeNormal)
+	lines := drawStatusLines(t, st, 60, 2)
+	require.Contains(t, lines[0], "PLAN")
+	require.NotContains(t, lines[0], "…")
+	require.NotEmpty(t, strings.TrimSpace(lines[1]))
+	require.Equal(t, badgeLeftInset+lipgloss.Width(st.modeBadge())+1+u.com.Styles.Status.Help.GetPaddingLeft(), leadingSpaces(lines[1]))
+}
+
+func TestStatusDrawUsesDOSShortcutTiles(t *testing.T) {
+	t.Parallel()
+	u := newPrismTestUI()
+	u.attachments = attachments.New(nil, attachments.Keymap{})
+	u.status.helpKm = u
+	screen := uv.NewScreenBuffer(100, 2)
+	u.status.Draw(screen, screen.Bounds())
+	rendered := screen.Render()
+	require.Regexp(t, `48;2;0;0;0[;m]`, rendered)
+	require.Regexp(t, `48;2;112;199;203[;m]`, rendered)
+	require.Contains(t, ansi.Strip(rendered), "C-")
+	require.Equal(t, "C", screen.CellAt(0, 0).Content)
+	require.Equal(t, "f", screen.CellAt(6, 0).Content)
+	require.Equal(t, screen.CellAt(6, 0).Style.Bg, screen.CellAt(17, 0).Style.Bg)
+	require.Equal(t, screen.CellAt(0, 0).Style.Bg, screen.CellAt(99, 1).Style.Bg)
+}
+
 func TestStatusDrawExpandedHelpRowsAlignWithBadge(t *testing.T) {
 	t.Parallel()
 

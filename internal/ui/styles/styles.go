@@ -677,7 +677,9 @@ type Styles struct {
 
 	// Status bar and help
 	Status struct {
-		Help lipgloss.Style
+		Help          lipgloss.Style
+		ShortcutKey   lipgloss.Style
+		ShortcutLabel lipgloss.Style
 
 		// Mode badges shown before the help hints. The normal badge only
 		// shows where the badge opens the mode menu.

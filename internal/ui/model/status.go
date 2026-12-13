@@ -183,9 +183,72 @@ func (s *Status) SetHideHelp(hideHelp bool) {
 	s.hideHelp = hideHelp
 }
 
+func (s *Status) shortHelpView(width, height int) string {
+	if width <= 0 || height <= 0 {
+		return ""
+	}
+	separator := s.help.Styles.ShortSeparator.Render(s.help.ShortSeparator)
+	keyStyle, labelStyle := s.help.Styles.ShortKey, s.help.Styles.ShortDesc
+	between := " "
+	status := s.com.Styles.Status
+	tiles := status.ShortcutLabel.GetBackground() != (lipgloss.NoColor{})
+	if tiles {
+		keyStyle, labelStyle = status.ShortcutKey, status.ShortcutLabel
+		separator = " "
+	}
+	var rows []string
+	var row string
+	for _, binding := range keyhint.Wrap(s.helpKm).ShortHelp() {
+		if !binding.Enabled() {
+			continue
+		}
+		label := binding.Help().Desc
+		if tiles {
+			label += strings.Repeat(" ", max(0, 12-lipgloss.Width(label)))
+		}
+		hint := keyStyle.Render(binding.Help().Key) + between + labelStyle.Render(label)
+		if row != "" && lipgloss.Width(row+separator+hint) > width {
+			if len(rows)+1 == height {
+				ellipsis := s.help.Styles.Ellipsis.Render(s.help.Ellipsis)
+				if lipgloss.Width(row+ellipsis) <= width {
+					row += ellipsis
+				}
+				break
+			}
+			rows = append(rows, row)
+			row = ""
+		}
+		if row != "" {
+			row += separator
+		}
+		row += ansi.Truncate(hint, width, s.help.Ellipsis)
+	}
+	return strings.Join(append(rows, row), "\n")
+}
+
 // Draw draws the status bar onto the screen.
 func (s *Status) Draw(scr uv.Screen, area uv.Rectangle) {
 	s.badgeArea = image.Rectangle{}
+	if bg := s.com.Styles.Status.Help.GetBackground(); bg != (lipgloss.NoColor{}) {
+		defer func() {
+			bounds := area.Intersect(scr.Bounds())
+			for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
+				for x := bounds.Min.X; x < bounds.Max.X; x++ {
+					cell := scr.CellAt(x, y)
+					if cell == nil || cell.IsZero() {
+						scr.SetCell(x, y, &uv.Cell{Content: " ", Width: 1, Style: uv.Style{Bg: bg}})
+						continue
+					}
+					if cell.Style.Bg == nil {
+						painted := *cell
+						painted.Style.Bg = bg
+						scr.SetCell(x, y, &painted)
+					}
+					x += max(0, cell.Width-1)
+				}
+			}
+		}()
+	}
 	badgeX := area.Min.X + badgeLeftInset
 	if !s.hideHelp {
 		helpStyle := s.com.Styles.Status.Help
@@ -200,7 +263,13 @@ func (s *Status) Draw(scr uv.Screen, area uv.Rectangle) {
 			}
 		}
 		s.help.SetWidth(max(0, helpWidth))
-		helpView := helpStyle.Render(s.help.View(keyhint.Wrap(s.helpKm)))
+		var hints string
+		if s.help.ShowAll {
+			hints = s.help.View(keyhint.Wrap(s.helpKm))
+		} else {
+			hints = s.shortHelpView(helpWidth, min(2, area.Dy()))
+		}
+		helpView := helpStyle.Render(hints)
 		if badge != "" {
 			// Indent the rows after the first so the expanded help lines up
 			// with the hints on the badge row.
