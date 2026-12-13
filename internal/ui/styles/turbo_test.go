@@ -32,6 +32,15 @@ func TestTurboBlue(t *testing.T) {
 	}
 	require.GreaterOrEqual(t, wcagContrast(style.Help.ShortKey.GetForeground(), style.Background), 4.5)
 	require.GreaterOrEqual(t, contrastRatio(*style.Markdown.Code.Color, *style.Markdown.Code.BackgroundColor), 4.5)
+	for _, block := range []struct{ foreground, background *string }{
+		{style.Markdown.CodeBlock.Color, style.Markdown.CodeBlock.BackgroundColor},
+		{style.PlanMarkdown.CodeBlock.Color, style.PlanMarkdown.CodeBlock.BackgroundColor},
+		{style.Markdown.CodeBlock.Chroma.Text.Color, style.Markdown.CodeBlock.Chroma.Background.BackgroundColor},
+	} {
+		require.NotNil(t, block.background)
+		require.Equal(t, "#000024", *block.background)
+		require.GreaterOrEqual(t, contrastRatio(*block.foreground, *block.background), 4.5)
+	}
 	palette, err := ExportResolvedPalette("turbo-blue")
 	require.NoError(t, err)
 	require.Equal(t, "turbo-blue", palette.Base)

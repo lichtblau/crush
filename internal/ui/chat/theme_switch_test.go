@@ -35,6 +35,25 @@ func sgrColor(color string) string {
 	return fmt.Sprintf("2;%d;%d;%dm", r, g, b)
 }
 
+func TestTurboBlueToolOutputUsesDarkNavy(t *testing.T) {
+	t.Parallel()
+	sty := styles.ThemeForKey("default")
+	for _, output := range []string{
+		toolOutputPlainContent(&sty, "shell output", 40, true),
+		toolOutputCodeContent(&sty, "main.go", "package main", 0, 40, true),
+	} {
+		require.Contains(t, output, "48;2;0;0;36m")
+	}
+}
+
+func TestTurboBlueJobHeaderUsesYellow(t *testing.T) {
+	t.Parallel()
+	sty := styles.ThemeForKey("default")
+	header := jobHeader(&sty, &ToolRenderOpts{Status: ToolStatusSuccess}, "Start", "006", "Verify rendered fills", 100)
+	require.Contains(t, header, "38;2;255;255;85mVerify rendered fills")
+	require.Contains(t, header, "38;2;255;255;85m(Start)")
+}
+
 func TestClearItemCache_ReachesNestedTools(t *testing.T) {
 	t.Parallel()
 

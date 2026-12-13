@@ -65,10 +65,31 @@ func turboBlueOverrides(s Styles) Styles {
 	s.Dialog.Help.ShortKey = s.Dialog.Help.ShortKey.Foreground(opts.secondary)
 	s.Dialog.Help.FullKey = s.Dialog.Help.FullKey.Foreground(opts.secondary)
 	s.Pills.HelpKey = s.Pills.HelpKey.Foreground(opts.secondary)
+	s.QuietMarkdown.Heading.BackgroundColor = hex(opts.secondary)
+	s.QuietMarkdown.Heading.Color = hex(opts.onPrimary)
+	s.QuietMarkdown.H1.BackgroundColor = hex(opts.secondary)
+	s.QuietMarkdown.H1.Color = hex(opts.onPrimary)
+	s.QuietMarkdown.Strong.BackgroundColor = hex(opts.secondary)
+	s.QuietMarkdown.Strong.Color = hex(opts.onPrimary)
+	s.Tool.JobToolName = s.Tool.JobToolName.Foreground(opts.secondary)
+	s.Tool.JobAction = s.Tool.JobAction.Foreground(opts.secondary)
+	s.Tool.JobDescription = s.Tool.JobDescription.Foreground(opts.secondary)
 	s.Attachments.Normal = s.Attachments.Normal.Background(opts.bgLessVisible)
 	s.Attachments.Deleting = s.Attachments.Deleting.Foreground(opts.onPrimary)
 	s.Markdown.Code.Color = hex(opts.secondary)
 	s.PlanMarkdown.Code.Color = hex(opts.secondary)
+	codeSurface := lipgloss.Color("#000024")
+	s.Tool.ContentLine = s.Tool.ContentLine.Background(codeSurface)
+	s.Tool.ContentTruncation = s.Tool.ContentTruncation.Background(codeSurface)
+	s.Tool.ContentCodeBg = codeSurface
+	s.Tool.ContentCodeLine = s.Tool.ContentCodeLine.Background(codeSurface)
+	s.Tool.ContentCodeTruncation = s.Tool.ContentCodeTruncation.Background(codeSurface)
+	s.Tool.ContentLineNumber = s.Tool.ContentLineNumber.Background(codeSurface)
+	codeBackground := hex(codeSurface)
+	s.Markdown.CodeBlock.Color = hex(opts.fgSubtle)
+	s.Markdown.CodeBlock.BackgroundColor = codeBackground
+	s.PlanMarkdown.CodeBlock.BackgroundColor = codeBackground
+	s.Markdown.CodeBlock.Chroma.Background.BackgroundColor = codeBackground
 	s.Markdown.CodeBlock.Chroma.Punctuation.Color = hex(opts.fgMoreSubtle)
 	return s
 }
