@@ -102,7 +102,7 @@ func ThemeNameFromConfig(cfg *config.Config) string {
 }
 
 // LoadThemeStyles resolves a theme name to Styles, falling back to
-// CharmtonePantera on error or empty name.
+// the default theme on error or empty name.
 func LoadThemeStyles(name string) styles.Styles {
 	return styles.ThemeFromConfig(name)
 }

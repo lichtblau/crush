@@ -54,8 +54,9 @@ func TestLoadTheme_Empty(t *testing.T) {
 	if err != nil {
 		t.Fatalf("LoadTheme empty: %v", err)
 	}
-	if s.WorkingGradFromColor == nil {
-		t.Error("expected non-nil WorkingGradFromColor in default theme")
+	want := lipgloss.Color("#000080")
+	if s.Background != want || ThemeForProvider("").Background != want || ThemeFromConfig("nonexistent-theme").Background != want {
+		t.Error("expected Turbo Blue at startup and on fallback")
 	}
 }
 

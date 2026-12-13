@@ -1427,8 +1427,9 @@
         "active_theme": {
           "type": "string",
           "description": "Name of the currently active theme",
-          "default": "charmtone-panther",
+          "default": "turbo-blue",
           "examples": [
+            "turbo-blue",
             "charmtone-panther",
             "gruvbox-dark",
             "rose-pine",

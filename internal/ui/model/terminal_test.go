@@ -916,7 +916,7 @@ func TestFullscreenTerminalKeepsCompactHeader(t *testing.T) {
 
 	require.Contains(t, lines[0], "CRUSH", "the compact header sits on the top row")
 	require.NotContains(t, lines[0], detailsKey, "the details keystroke is left out")
-	require.True(t, strings.HasPrefix(lines[1], "╭"), "the terminal frame starts below the header")
+	require.True(t, strings.HasPrefix(lines[1], u.com.Styles.Terminal.Border.GetBorderStyle().TopLeft) || strings.HasPrefix(lines[1], u.com.Styles.Terminal.BorderFocused.GetBorderStyle().TopLeft), "the terminal frame starts below the header")
 
 	cols, rows := term.Size()
 	require.Equal(t, u.width-dialog.TerminalFrameCols, cols)

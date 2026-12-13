@@ -7,18 +7,10 @@ import (
 	"github.com/charmbracelet/crush/internal/session"
 )
 
-// roundedBorderRunes are chars that only appear when a pill has a visible
-// rounded border.
-const roundedBorderRunes = "╭╮╰╯"
-
-func hasRoundedBorder(s string) bool {
-	return strings.ContainsAny(s, roundedBorderRunes)
-}
-
 // queuePillHasBorder reports whether the "N Queued" pill is wrapped in a
-// rounded border by checking the line directly above the queue label for a
+// border by checking the line directly above the queue label for a
 // top border corner.
-func queuePillHasBorder(view string) bool {
+func queuePillHasBorder(view, corners string) bool {
 	lines := strings.Split(view, "\n")
 	for i, line := range lines {
 		if !strings.Contains(line, "Queued") {
@@ -27,13 +19,13 @@ func queuePillHasBorder(view string) bool {
 		if i == 0 {
 			return false
 		}
-		return strings.ContainsAny(lines[i-1], "╭╮")
+		return strings.ContainsAny(lines[i-1], corners)
 	}
 	return false
 }
 
 // TestQueuePillAlwaysHasBorder guards CHARM-1678: the queued-prompts pill must
-// render with its rounded border regardless of panel expansion or which pill
+// render with its border regardless of panel expansion or which pill
 // section is nominally focused.
 func TestQueuePillAlwaysHasBorder(t *testing.T) {
 	incompleteTodos := []session.Todo{{Content: "a", Status: session.TodoStatusPending}}
@@ -61,10 +53,8 @@ func TestQueuePillAlwaysHasBorder(t *testing.T) {
 			u.updateLayoutAndSize()
 			u.renderPills()
 
-			if !hasRoundedBorder(u.pillsView) {
-				t.Fatalf("expected a rounded border somewhere in pills view:\n%s", u.pillsView)
-			}
-			if !queuePillHasBorder(u.pillsView) {
+			border := u.com.Styles.Pills.Focused.GetBorderStyle()
+			if !queuePillHasBorder(u.pillsView, border.TopLeft+border.TopRight) {
 				t.Fatalf("expected the queue pill to have a border:\n%s", u.pillsView)
 			}
 		})

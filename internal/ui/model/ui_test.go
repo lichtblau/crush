@@ -1355,7 +1355,7 @@ func TestDrawSessionDetails_StopsAboveEditor(t *testing.T) {
 		u.drawSessionDetails(scr, u.layout.sessionDetails)
 		bottom := -1
 		for y, line := range strings.Split(ansi.Strip(scr.Render()), "\n") {
-			if strings.Contains(line, "╰") {
+			if strings.Contains(line, u.com.Styles.CompactDetails.View.GetBorderStyle().BottomLeft) {
 				bottom = y
 			}
 		}

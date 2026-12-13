@@ -26,26 +26,25 @@ func ThemeKeyForProvider(providerID string) string {
 }
 
 // ThemeForProvider returns the Styles associated with the given provider
-// ID. Unknown or empty provider IDs yield the default Charmtone Pantera
+// ID. Unknown or empty provider IDs yield the default Turbo Blue
 // theme.
 func ThemeForProvider(providerID string) Styles {
 	return ThemeForKey(ThemeKeyForProvider(providerID))
 }
 
 // ThemeForKey returns the Styles for a key returned by
-// [ThemeKeyForProvider]. Unknown keys yield the default Charmtone Pantera
+// [ThemeKeyForProvider]. Unknown keys yield the default Turbo Blue
 // theme.
 func ThemeForKey(key string) Styles {
 	switch key {
 	case "hyper":
 		return HypercrushObsidiana()
 	default:
-		return CharmtonePantera()
+		return turboBlueStyles()
 	}
 }
 
-// CharmtonePantera returns the Charmtone dark theme. It's the default style
-// for the UI.
+// CharmtonePantera returns the Charmtone dark theme.
 func CharmtonePantera() Styles {
 	return charmtoneOverrides(quickStyle(charmtoneOpts()))
 }
@@ -764,6 +763,7 @@ var builtinThemes = map[string]func() quickStyleOpts{
 	"rose-pine-moon":    rosePineMoonOpts,
 	"rose-pine-dawn":    rosePineDawnOpts,
 	"kitt":              kittOpts,
+	"turbo-blue":        turboBlueOpts,
 }
 
 // builtinThemeOverrides maps theme names to functions that apply
@@ -775,6 +775,7 @@ var builtinThemeOverrides = map[string]func(Styles) Styles{
 	"keanu":             keanuOverrides,
 	"rose-pine-dawn":    rosePineDawnOverrides,
 	"kitt":              kittOverrides,
+	"turbo-blue":        turboBlueOverrides,
 }
 
 // deprecatedThemeNames maps legacy built-in theme names to their current
@@ -805,13 +806,11 @@ func BuiltinThemeNames() []string {
 
 // LoadTheme loads a theme by name. User theme files (in ThemeDirs) take
 // precedence over built-in themes of the same name. Returns
-// CharmtonePantera styles for an empty name. Returns an error if the
+// Turbo Blue styles for an empty name. Returns an error if the
 // name is not recognized as either a user file or a built-in.
-// LoadTheme loads a theme by name. Global user theme files take precedence
-// over built-in themes of the same name. Empty names use tone.
 func LoadTheme(name string) (Styles, error) {
 	if name == "" {
-		return CharmtonePantera(), nil
+		return turboBlueStyles(), nil
 	}
 	key := normalizeThemeName(name)
 
@@ -835,14 +834,14 @@ func LoadTheme(name string) (Styles, error) {
 }
 
 // ThemeFromConfig resolves the configured theme name, falling back to the
-// default Charmtone theme when the config value is empty or invalid. The
+// default Turbo Blue theme when the config value is empty or invalid. The
 // fallback is logged so a missing or broken theme file is not silently
 // replaced by different colors.
 func ThemeFromConfig(name string) Styles {
 	s, err := LoadTheme(name)
 	if err != nil {
 		slog.Warn("Falling back to the default theme", "configured_theme", name, "reason", err)
-		return CharmtonePantera()
+		return turboBlueStyles()
 	}
 	return s
 }

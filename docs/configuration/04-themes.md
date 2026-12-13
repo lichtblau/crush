@@ -57,11 +57,17 @@ And you can create a new theme directly from the **Themes** dialog too!
 
 | Theme             | Name                          |
 | ----------------- | ----------------------------- |
-| Charmtone Pantera | `charmtone-panther` (default) |
+| Charmtone Pantera | `charmtone-panther`           |
 | Gruvbox Dark      | `gruvbox-dark`                |
 | Keanu             | `keanu`                       |
 | Rosé Pine         | `rose-pine`                   |
 | Rosé Pine Moon    | `rose-pine-moon`              |
 | Rosé Pine Dawn    | `rose-pine-dawn`              |
 | KITT              | `kitt`                        |
+| Turbo Blue        | `turbo-blue` (default)        |
+
+Turbo Blue brings the DOS IDE look to Crush: white on cobalt, cyan
+double-line dialog frames, and yellow keyboard hints. It keeps the animated
+indicators and uses distinct colors for diffs, notices, and permission modes.
+Set `options.tui.transparent` to `false` for the full cobalt background.
 
