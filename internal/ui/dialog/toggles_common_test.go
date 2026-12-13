@@ -32,6 +32,6 @@ func TestTogglesEmptyState(t *testing.T) {
 		require.Empty(t, rows[2], name)
 		require.Contains(t, rows[3], "configured", name)
 		require.Empty(t, rows[4], name)
-		require.Equal(t, "esc exit", rows[5], name)
+		require.Equal(t, "C-g exit", rows[5], name)
 	}
 }

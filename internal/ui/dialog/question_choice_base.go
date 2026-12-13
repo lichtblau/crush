@@ -127,8 +127,8 @@ func newChoiceList(sty *styles.Styles, req question.Question) choiceList {
 		hoverY:         -1,
 		fillInTop:      -1,
 		fillInBottom:   -1,
-		keyUp:          key.NewBinding(key.WithKeys("up", "k"), key.WithHelp("↑", "up")),
-		keyDown:        key.NewBinding(key.WithKeys("down", "j"), key.WithHelp("↓", "down")),
+		keyUp:          key.NewBinding(key.WithKeys("up", "ctrl+p"), key.WithHelp("↑", "up")),
+		keyDown:        key.NewBinding(key.WithKeys("down", "ctrl+n"), key.WithHelp("↓", "down")),
 		keyClose:       CloseKey,
 	}
 }
@@ -146,8 +146,8 @@ func (c *choiceList) isFillIn() bool {
 func (c *choiceList) moveUp() {
 	c.wheelActive = false
 	if c.mouseActive {
-		// Adopt the hovered item as the anchor so the first arrow
-		// press moves one step above it (hoveredChoice-1). When no
+		// Adopt the hovered item as the anchor so the first navigation
+		// key press moves one step above it (hoveredChoice-1). When no
 		// choice is hovered, hoveredChoice is -1, so anchor at 0 and
 		// wrap to the last item.
 		c.cursorIdx = max(c.hoveredChoice, 0)
@@ -168,8 +168,8 @@ func (c *choiceList) moveUp() {
 func (c *choiceList) moveDown() {
 	c.wheelActive = false
 	if c.mouseActive {
-		// Adopt the hovered item as the anchor so the first arrow
-		// press moves one step below it (hoveredChoice+1). When no
+		// Adopt the hovered item as the anchor so the first navigation
+		// key press moves one step below it (hoveredChoice+1). When no
 		// choice is hovered, hoveredChoice is -1, which advances to 0.
 		c.cursorIdx = c.hoveredChoice
 	}
@@ -188,7 +188,7 @@ func (c *choiceList) moveDown() {
 // hover mode. Call it before a non-directional keyboard action that
 // operates on the current cursor (select, toggle, note) so the key
 // acts on the item under the mouse rather than a stale cursor.
-// Arrow keys handle the hover handoff themselves via moveUp/moveDown.
+// Navigation keys handle the hover handoff themselves via moveUp/moveDown.
 func (c *choiceList) adoptHover() {
 	if c.mouseActive && c.hoveredChoice >= 0 {
 		c.cursorIdx = c.hoveredChoice
@@ -204,14 +204,14 @@ func (c *choiceList) handleFillInKey(msg tea.KeyPressMsg) (tea.Cmd, bool) {
 	case key.Matches(msg, c.keyClose):
 		c.fillIn.Blur()
 		return nil, true
-	case key.Matches(msg, c.navUp):
-		// Arrows move relative to the fill-in the user is editing,
+	case key.Matches(msg, c.keyUp):
+		// Navigation keys move relative to the fill-in the user is editing,
 		// not a choice the mouse happens to hover, so drop hover mode
 		// before navigating. Leaving the editor returns to selection.
 		c.mouseActive = false
 		c.moveUp()
 		return nil, true
-	case key.Matches(msg, c.navDown):
+	case key.Matches(msg, c.keyDown):
 		c.mouseActive = false
 		c.moveDown()
 		return nil, true

@@ -83,7 +83,7 @@ func NewNotifications(com *common.Common) *Notifications {
 	n.input.Focus()
 
 	n.keyMap.Select = key.NewBinding(
-		key.WithKeys("enter", "ctrl+y"),
+		key.WithKeys("enter"),
 		key.WithHelp("enter", "confirm"),
 	)
 	n.keyMap.Next = key.NewBinding(

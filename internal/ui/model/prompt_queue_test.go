@@ -171,30 +171,30 @@ func TestQueuedPrompt_EscWithOnlyPendingCancels(t *testing.T) {
 	require.Equal(t, 1, ws.cancelCalls, "second esc cancels the turn")
 }
 
-// The esc hint must match what esc does: with only pending prompts it does
-// not clear a queue.
-func TestQueuedPrompt_EscHelpMatchesQueue(t *testing.T) {
+// The C-g hint must match what cancel does: with only pending prompts it
+// does not clear a queue.
+func TestQueuedPrompt_CancelHelpMatchesQueue(t *testing.T) {
 	m, ws := newQueueUI(t)
 	m.state = uiChat
-	escHelp := func(binds []key.Binding) string {
+	cancelHelp := func(binds []key.Binding) string {
 		for _, b := range binds {
-			if b.Help().Key == "esc" {
+			if b.Help().Key == "ctrl+g" {
 				return b.Help().Desc
 			}
 		}
 		return ""
 	}
-	escHelps := func() []string {
-		return []string{escHelp(m.ShortHelp()), escHelp(slices.Concat(m.FullHelp()...))}
+	cancelHelps := func() []string {
+		return []string{cancelHelp(m.ShortHelp()), cancelHelp(slices.Concat(m.FullHelp()...))}
 	}
 
 	submit(t, m, "next")
 	ws.queued = nil
-	require.NotContains(t, escHelps(), "clear queue", "pending prompts are not in the queue esc clears")
+	require.NotContains(t, cancelHelps(), "clear queue", "pending prompts are not in the queue C-g clears")
 
 	ws.queued = []string{"next"}
 	fetch(m, ws)
-	require.Equal(t, []string{"clear queue", "clear queue"}, escHelps())
+	require.Equal(t, []string{"clear queue", "clear queue"}, cancelHelps())
 }
 
 func TestQueuedPrompt_HiddenNeverShows(t *testing.T) {

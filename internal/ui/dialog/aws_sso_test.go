@@ -70,7 +70,7 @@ func TestAWSSSOLeavesEnterToHelp(t *testing.T) {
 	m.SetURL(testSSOURL)
 	out := strings.Join(drawFits(t, m, 100, 30), "\n")
 	require.NotContains(t, out, "Press enter")
-	require.Contains(t, out, "enter open in browser")
+	require.Contains(t, out, "RET open in browser")
 }
 
 // TestAWSSSOEscLabels verifies esc cancels while signing in, exits once
@@ -100,9 +100,9 @@ func TestAWSSSOShrinksToShortScreen(t *testing.T) {
 			m.SetURL("https://device.sso.us-east-1.amazonaws.com/?user_code=ABCD-EFGH")
 			out := strings.Join(drawFits(t, m, w, h), "\n")
 			// The way out always stays; the main action too where both fit.
-			require.Contains(t, out, "esc cancel", "%dx%d", w, h)
+			require.Contains(t, out, "C-g cancel", "%dx%d", w, h)
 			if w >= 40 {
-				require.Contains(t, out, "enter open in browser", "%dx%d", w, h)
+				require.Contains(t, out, "RET open in browser", "%dx%d", w, h)
 			}
 			require.Contains(t, out, "https://", "%dx%d", w, h)
 		}

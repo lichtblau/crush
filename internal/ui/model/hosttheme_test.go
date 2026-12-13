@@ -47,9 +47,8 @@ func newHostThemeTestUI(t testing.TB, cfg *config.Config) *UI {
 			com.Styles.Completions.Match,
 		),
 		attachments: attachments.New(attachments.NewRenderer(com.Styles.Attachments), attachments.Keymap{
-			DeleteMode: keyMap.Editor.AttachmentDeleteMode,
-			DeleteAll:  keyMap.Editor.DeleteAllAttachments,
-			Escape:     keyMap.Editor.Escape,
+			DeleteAll: keyMap.Editor.DeleteAllAttachments,
+			Escape:    keyMap.Editor.Escape,
 		}),
 		themeKey:      "default",
 		isTransparent: cfg.Options.TUI.IsTransparent(),

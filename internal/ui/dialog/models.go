@@ -16,6 +16,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/crush/internal/config"
 	"github.com/charmbracelet/crush/internal/ui/common"
+	"github.com/charmbracelet/crush/internal/ui/keyseq"
 	"github.com/charmbracelet/crush/internal/ui/util"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
@@ -96,6 +97,7 @@ func onboardingTopGap(height int) int {
 // Models represents a model selection dialog.
 type Models struct {
 	com          *common.Common
+	keyMatcher   keyseq.Matcher
 	isOnboarding bool
 
 	modelType ModelType
@@ -123,7 +125,7 @@ var _ Dialog = (*Models)(nil)
 // NewModels creates a new Models dialog.
 func NewModels(com *common.Common, isOnboarding bool) (*Models, error) {
 	t := com.Styles
-	m := &Models{}
+	m := &Models{keyMatcher: keyseq.NewMatcher("ctrl+c")}
 	m.com = com
 	m.isOnboarding = isOnboarding
 
@@ -146,12 +148,12 @@ func NewModels(com *common.Common, isOnboarding bool) (*Models, error) {
 		key.WithHelp("tab", "toggle type"),
 	)
 	m.keyMap.Select = key.NewBinding(
-		key.WithKeys("enter", "ctrl+y"),
+		key.WithKeys("enter"),
 		key.WithHelp("enter", "confirm"),
 	)
 	m.keyMap.Edit = key.NewBinding(
-		key.WithKeys("ctrl+e"),
-		key.WithHelp("ctrl+e", "edit"),
+		key.WithKeys("ctrl+c e"),
+		key.WithHelp("ctrl+c e", "edit"),
 	)
 	m.keyMap.UpDown = upDownKey("choose")
 	m.keyMap.Next = key.NewBinding(
@@ -198,10 +200,13 @@ func (m *Models) ReloadProviders() error {
 func (m *Models) HandleMsg(msg tea.Msg) Action {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
+		if m.keyMatcher.Handle(msg) {
+			return nil
+		}
 		switch {
-		case key.Matches(msg, m.keyMap.Close):
+		case m.keyMatcher.Matches(msg, m.keyMap.Close):
 			return ActionClose{}
-		case key.Matches(msg, m.keyMap.Previous):
+		case m.keyMatcher.Matches(msg, m.keyMap.Previous):
 			m.list.Focus()
 			if m.list.IsSelectedFirst() {
 				m.list.SelectLast()
@@ -209,7 +214,7 @@ func (m *Models) HandleMsg(msg tea.Msg) Action {
 				m.list.SelectPrev()
 			}
 			m.list.ScrollToSelected()
-		case key.Matches(msg, m.keyMap.Next):
+		case m.keyMatcher.Matches(msg, m.keyMap.Next):
 			m.list.Focus()
 			if m.list.IsSelectedLast() {
 				m.list.SelectFirst()
@@ -217,7 +222,7 @@ func (m *Models) HandleMsg(msg tea.Msg) Action {
 				m.list.SelectNext()
 			}
 			m.list.ScrollToSelected()
-		case key.Matches(msg, m.keyMap.Select, m.keyMap.Edit):
+		case m.keyMatcher.Matches(msg, m.keyMap.Select, m.keyMap.Edit):
 			selectedItem := m.list.SelectedItem()
 			if selectedItem == nil {
 				break
@@ -228,7 +233,7 @@ func (m *Models) HandleMsg(msg tea.Msg) Action {
 				break
 			}
 
-			isEdit := key.Matches(msg, m.keyMap.Edit)
+			isEdit := m.keyMatcher.Matches(msg, m.keyMap.Edit)
 
 			return ActionSelectModel{
 				Provider:       modelItem.prov,
@@ -236,7 +241,7 @@ func (m *Models) HandleMsg(msg tea.Msg) Action {
 				ModelType:      modelItem.SelectedModelType(),
 				ReAuthenticate: isEdit,
 			}
-		case key.Matches(msg, m.keyMap.Tab):
+		case m.keyMatcher.Matches(msg, m.keyMap.Tab):
 			if m.isOnboarding {
 				break
 			}
@@ -249,6 +254,9 @@ func (m *Models) HandleMsg(msg tea.Msg) Action {
 				return util.ReportError(err)
 			}
 		default:
+			if m.keyMatcher.Sequence() != "" {
+				return nil
+			}
 			prevValue := m.input.Value()
 			var cmd tea.Cmd
 			m.input, cmd = m.input.Update(msg)

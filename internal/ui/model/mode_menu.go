@@ -3,7 +3,6 @@ package model
 import (
 	"image"
 
-	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/crush/internal/config"
 	"github.com/charmbracelet/crush/internal/permission"
@@ -94,10 +93,10 @@ func (m *UI) handleModeMenuKey(msg tea.KeyPressMsg) bool {
 		return false
 	}
 	switch {
-	case key.Matches(msg, m.keyMap.ModeMenu):
+	case m.keyMatcher.Matches(msg, m.keyMap.ModeMenu):
 		m.dialog.CloseDialog(dialog.ModeMenuID)
 		return true
-	case key.Matches(msg, m.keyMap.ShiftTab, m.keyMap.ToggleYolo):
+	case m.keyMatcher.Matches(msg, m.keyMap.ShiftTab, m.keyMap.ToggleYolo):
 		m.dialog.CloseDialog(dialog.ModeMenuID)
 	}
 	return false

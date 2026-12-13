@@ -34,7 +34,7 @@ type questionResponder interface {
 	SetHover(x, y int)
 	HandleMouseClick(x, y int) (done bool, handled bool)
 	// Editing reports whether a text input is actively being
-	// edited. While it is, form-level keys like [ and ] reach
+	// edited. While it is, form-level tab navigation reaches
 	// the input instead of switching tabs.
 	Editing() bool
 }
@@ -150,12 +150,12 @@ func NewQuestionForm(sty *styles.Styles, batch question.Request) *QuestionForm {
 		numQuestions: numQuestions,
 		confirmComp:  confirmComp,
 		keyPrevTab: key.NewBinding(
-			key.WithKeys("[", "ctrl+left"),
-			key.WithHelp("[", "prev tab"),
+			key.WithKeys("shift+tab"),
+			key.WithHelp("shift+tab", "prev tab"),
 		),
 		keyNextTab: key.NewBinding(
-			key.WithKeys("]", "ctrl+right"),
-			key.WithHelp("]", "next tab"),
+			key.WithKeys("tab"),
+			key.WithHelp("tab", "next tab"),
 		),
 		keyClose: CloseKey,
 	}

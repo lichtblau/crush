@@ -123,11 +123,11 @@ func NewChannels(com *common.Common, states map[string]mcp.ClientInfo) *Channels
 	// browsing, not choosing.
 	d.keyMap.UpDown = upDownKey("browse")
 	d.keyMap.Next = key.NewBinding(
-		key.WithKeys("down"),
+		key.WithKeys("down", "ctrl+n"),
 		key.WithHelp("↓", "next"),
 	)
 	d.keyMap.Previous = key.NewBinding(
-		key.WithKeys("up"),
+		key.WithKeys("up", "ctrl+p"),
 		key.WithHelp("↑", "previous"),
 	)
 	d.keyMap.Close = CloseKey

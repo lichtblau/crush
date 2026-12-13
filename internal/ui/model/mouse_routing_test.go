@@ -96,7 +96,7 @@ func TestDialogOpenedByUpdateEndsConversationDrag(t *testing.T) {
 	u.chat.SetSize(40, 10)
 	u.chat.ScrollToTop()
 	u.Update(tea.MouseClickMsg{X: 10, Y: 4, Button: tea.MouseLeft})
-	u.Update(tea.KeyPressMsg{Code: 'p', Mod: tea.ModAlt})
+	u.Update(tea.KeyPressMsg{Code: 'x', Mod: tea.ModAlt})
 	require.True(t, u.dialog.ContainsDialog(dialog.CommandsID))
 	u.dialog.CloseFrontDialog()
 	u.Update(tea.MouseMotionMsg{X: 20, Y: 6, Button: tea.MouseLeft})

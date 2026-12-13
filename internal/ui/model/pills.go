@@ -65,7 +65,7 @@ func queuePill(queue int, t *styles.Styles) string {
 
 // todoPill renders the todo progress pill with optional spinner and task name.
 // maxWidth bounds the whole pill, frame included, so the task text shrinks
-// (or drops) before it pushes the ctrl+t hint off the row.
+// (or drops) before it pushes the C-c t hint off the row.
 func todoPill(todos []session.Todo, spinnerView string, panelFocused bool, t *styles.Styles, maxWidth int) string {
 	if !hasIncompleteTodos(todos) {
 		return ""
@@ -411,7 +411,7 @@ func (m *UI) renderPills() {
 	if m.pillsExpanded {
 		helpDesc = "close"
 	}
-	helpKey := t.Pills.HelpKey.Render(keyhint.Label("ctrl+t"))
+	helpKey := t.Pills.HelpKey.Render(keyhint.Label(m.keyMap.Chat.TogglePills.Help().Key))
 	helpText := t.Pills.HelpText.Render(helpDesc)
 	helpHint := lipgloss.JoinHorizontal(lipgloss.Center, helpKey, " ", helpText)
 

@@ -22,7 +22,6 @@ const maxFilename = 15
 const minFilename = 5
 
 type Keymap struct {
-	DeleteMode,
 	DeleteAll,
 	Escape key.Binding
 }
@@ -43,6 +42,8 @@ type Attachments struct {
 
 func (m *Attachments) List() []message.Attachment { return m.list }
 func (m *Attachments) Reset()                     { m.list = nil }
+func (m *Attachments) StartDelete()               { m.deleting = len(m.list) > 0 }
+func (m *Attachments) CancelDelete()              { m.deleting = false }
 
 func (m *Attachments) Update(msg tea.Msg) bool {
 	switch msg := msg.(type) {
@@ -51,11 +52,6 @@ func (m *Attachments) Update(msg tea.Msg) bool {
 		return true
 	case tea.KeyPressMsg:
 		switch {
-		case key.Matches(msg, m.keyMap.DeleteMode):
-			if len(m.list) > 0 {
-				m.deleting = true
-			}
-			return true
 		case m.deleting && key.Matches(msg, m.keyMap.Escape):
 			m.deleting = false
 			return true
@@ -66,7 +62,7 @@ func (m *Attachments) Update(msg tea.Msg) bool {
 		case m.deleting:
 			// Handle digit keys for individual attachment deletion.
 			r := msg.Code
-			if r >= '0' && r <= '9' {
+			if msg.Mod == 0 && r >= '0' && r <= '9' {
 				num := int(r - '0')
 				if num < len(m.list) {
 					m.list = slices.Delete(m.list, num, num+1)

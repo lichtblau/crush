@@ -9,18 +9,18 @@ Crush ships with built-in color themes.
 
 #### Switching Themes
 
-Open the command palette with `alt+p`, select **Themes**, and browse the
-list. The UI previews each theme as you navigate, and pressing `enter`
-confirms the selection. Press `esc` to cancel and revert.
+Open the command palette with `M-x`, select **Themes**, and browse the list.
+The UI previews each theme as you navigate. Press `RET` to confirm your
+selection or `C-g` (or `ESC`) to cancel and revert the preview.
 
 ![The command palette](/img/crush/themes-modal.png)
 
 #### Editing Themes
 
-Open **Themes**, highlight the theme to customize, and press `ctrl+e`.
-Changes preview live as you type. Press `enter` or `ctrl+s` to save, or `esc`
-to cancel and revert. User themes are stored globally in the Crush config
-directory under `themes/`.
+Open **Themes**, highlight the theme to customize, and press `C-c e`.
+Changes preview live as you type. Press `RET` to save or `C-g` (or `ESC`) to
+cancel and revert unsaved changes. User themes are stored globally in the
+Crush config directory under `themes/`.
 
 You can also select a theme directly in your config with `active_theme`:
 

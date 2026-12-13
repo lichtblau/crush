@@ -72,8 +72,8 @@ func NewConfirmComponent(sty *styles.Styles, title, description string, labels [
 		keyNo:            key.NewBinding(key.WithKeys("n"), key.WithHelp("n", "no")),
 		keyEnter:         key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "confirm")),
 		keyClose:         backKey, // esc returns to the questions
-		keyUp:            key.NewBinding(key.WithKeys("up", "k"), key.WithHelp("↑", "scroll")),
-		keyDown:          key.NewBinding(key.WithKeys("down", "j"), key.WithHelp("↓", "scroll")),
+		keyUp:            key.NewBinding(key.WithKeys("up", "ctrl+p"), key.WithHelp("↑", "scroll")),
+		keyDown:          key.NewBinding(key.WithKeys("down", "ctrl+n"), key.WithHelp("↓", "scroll")),
 	}
 }
 

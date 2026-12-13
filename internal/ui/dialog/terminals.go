@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/crush/internal/shell"
 	"github.com/charmbracelet/crush/internal/ui/common"
+	"github.com/charmbracelet/crush/internal/ui/keyseq"
 	"github.com/charmbracelet/crush/internal/ui/list"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	uv "github.com/charmbracelet/ultraviolet"
@@ -36,10 +37,11 @@ type TerminalEntry struct {
 // Terminals lists the running interactive terminals so the user can
 // switch to one or end it.
 type Terminals struct {
-	com   *common.Common
-	help  help.Model
-	list  *list.FilterableList
-	input textinput.Model
+	com        *common.Common
+	keyMatcher keyseq.Matcher
+	help       help.Model
+	list       *list.FilterableList
+	input      textinput.Model
 
 	keyMap struct {
 		Select   key.Binding
@@ -65,7 +67,7 @@ var (
 
 // NewTerminals creates the terminals dialog listing entries.
 func NewTerminals(com *common.Common, entries []TerminalEntry) *Terminals {
-	d := &Terminals{com: com}
+	d := &Terminals{com: com, keyMatcher: keyseq.NewMatcher("ctrl+c")}
 
 	h := help.New()
 	h.Styles = com.Styles.DialogHelpStyles()
@@ -81,12 +83,12 @@ func NewTerminals(com *common.Common, entries []TerminalEntry) *Terminals {
 	d.input.Focus()
 
 	d.keyMap.Select = key.NewBinding(
-		key.WithKeys("enter", "ctrl+y"),
+		key.WithKeys("enter"),
 		key.WithHelp("enter", "open"),
 	)
 	d.keyMap.Kill = key.NewBinding(
-		key.WithKeys("ctrl+x"),
-		key.WithHelp("ctrl+x", "kill"),
+		key.WithKeys("ctrl+c k"),
+		key.WithHelp("ctrl+c k", "kill"),
 	)
 	d.keyMap.Next = key.NewBinding(
 		key.WithKeys("down", "ctrl+n"),
@@ -97,7 +99,7 @@ func NewTerminals(com *common.Common, entries []TerminalEntry) *Terminals {
 		key.WithHelp("↑", "previous item"),
 	)
 	d.keyMap.UpDown = key.NewBinding(
-		key.WithKeys("up", "down"),
+		key.WithKeys("up", "down", "ctrl+p", "ctrl+n"),
 		key.WithHelp("↑/↓", "choose"),
 	)
 	d.keyMap.Close = CloseKey
@@ -120,10 +122,13 @@ func (d *Terminals) ID() string {
 func (d *Terminals) HandleMsg(msg tea.Msg) Action {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
+		if d.keyMatcher.Handle(msg) {
+			return nil
+		}
 		switch {
-		case key.Matches(msg, d.keyMap.Close):
+		case d.keyMatcher.Matches(msg, d.keyMap.Close):
 			return ActionClose{}
-		case key.Matches(msg, d.keyMap.Previous):
+		case d.keyMatcher.Matches(msg, d.keyMap.Previous):
 			d.list.Focus()
 			if d.list.IsSelectedFirst() {
 				d.list.SelectLast()
@@ -132,7 +137,7 @@ func (d *Terminals) HandleMsg(msg tea.Msg) Action {
 			}
 			d.list.SelectPrev()
 			d.list.ScrollToSelected()
-		case key.Matches(msg, d.keyMap.Next):
+		case d.keyMatcher.Matches(msg, d.keyMap.Next):
 			d.list.Focus()
 			if d.list.IsSelectedLast() {
 				d.list.SelectFirst()
@@ -141,11 +146,11 @@ func (d *Terminals) HandleMsg(msg tea.Msg) Action {
 			}
 			d.list.SelectNext()
 			d.list.ScrollToSelected()
-		case key.Matches(msg, d.keyMap.Select):
+		case d.keyMatcher.Matches(msg, d.keyMap.Select):
 			if item, ok := d.list.SelectedItem().(*TerminalItem); ok {
 				return ActionOpenTerminal{Session: item.entry.Session}
 			}
-		case key.Matches(msg, d.keyMap.Kill):
+		case d.keyMatcher.Matches(msg, d.keyMap.Kill):
 			item, ok := d.list.SelectedItem().(*TerminalItem)
 			if !ok {
 				break
@@ -158,6 +163,9 @@ func (d *Terminals) HandleMsg(msg tea.Msg) Action {
 			d.list.SetSelected(0)
 			return ActionKillTerminal{Session: item.entry.Session}
 		default:
+			if d.keyMatcher.Sequence() != "" {
+				return nil
+			}
 			prevValue := d.input.Value()
 			var cmd tea.Cmd
 			d.input, cmd = d.input.Update(msg)

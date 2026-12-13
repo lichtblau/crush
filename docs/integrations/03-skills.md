@@ -103,7 +103,7 @@ mv _temp/skills/* . ; rm -r -force _temp
 #### User-Invocable Skills
 
 Skills can be made invocable as commands from the commands palette
-(<kbd>alt+p</kbd>). Add `user-invocable: true` to the skill's YAML
+(<kbd>M-x</kbd>). Add `user-invocable: true` to the skill's YAML
 frontmatter:
 
 ```yaml

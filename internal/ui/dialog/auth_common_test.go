@@ -38,7 +38,7 @@ func TestWrappedLinkBreaksAtFixedWidths(t *testing.T) {
 }
 
 // TestAuthEscKey verifies esc cancels while a sign-in runs and exits once
-// it is done, and that finishing takes enter and both esc keys.
+// it is done, and that finishing takes enter, ctrl+g, and both esc keys.
 func TestAuthEscKey(t *testing.T) {
 	t.Parallel()
 
@@ -46,7 +46,7 @@ func TestAuthEscKey(t *testing.T) {
 	require.Equal(t, CloseKey.Help(), authEscKey(true).Help())
 	finish := finishKey("finish")
 	require.Equal(t, "finish", finish.Help().Desc)
-	require.ElementsMatch(t, append([]string{"enter", "ctrl+y"}, CloseKey.Keys()...), finish.Keys())
+	require.ElementsMatch(t, []string{"enter", "ctrl+g", "esc", "alt+esc"}, finish.Keys())
 }
 
 // TestAuthErrorBlockFlattensReason verifies a multi-line reason is shown

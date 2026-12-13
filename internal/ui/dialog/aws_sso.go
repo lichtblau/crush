@@ -57,7 +57,7 @@ func NewAWSSSO(com *common.Common, command string) (*AWSSSO, tea.Cmd) {
 	}
 
 	m.keyMap.Open = key.NewBinding(
-		key.WithKeys("enter", "ctrl+y"),
+		key.WithKeys("enter"),
 		key.WithHelp("enter", "open in browser"),
 	)
 	// Same keys as the MCP dialog, which also has no code to copy.

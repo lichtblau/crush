@@ -187,28 +187,54 @@ func TestModeMenuDragToPickThroughUpdate(t *testing.T) {
 // open: they close it and do what they always do.
 func TestModeMenuKeysThroughUpdate(t *testing.T) {
 	t.Parallel()
-	altM := tea.KeyPressMsg{Code: 'm', Mod: tea.ModAlt}
 
 	u, ws := newModeMenuTestUI(t)
-	u.Update(altM)
+	pressModeMenuKey(u)
 	require.True(t, u.dialog.ContainsDialog(dialog.ModeMenuID))
-	u.Update(altM)
+	pressModeMenuKey(u)
 	require.False(t, u.dialog.ContainsDialog(dialog.ModeMenuID), "the key that opens the menu closes it")
 
-	u.Update(altM)
-	u.Update(tea.KeyPressMsg{Code: 'y', Mod: tea.ModCtrl})
+	pressModeMenuKey(u)
+	updateKeys(u, ctrlKey('c'), letterKey('y'))
 	require.False(t, u.dialog.ContainsDialog(dialog.ModeMenuID))
-	require.Equal(t, permission.PermissionModeYolo, ws.permMode, "ctrl+y still toggles YOLO")
+	require.Equal(t, permission.PermissionModeYolo, ws.permMode, "C-c y still toggles YOLO")
 
-	u.Update(altM)
-	u.Update(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
+	pressModeMenuKey(u)
+	updateKeys(u, ctrlKey('c'), tea.KeyPressMsg{Code: tea.KeyTab})
 	require.False(t, u.dialog.ContainsDialog(dialog.ModeMenuID))
-	require.Equal(t, permission.PermissionModeNormal, ws.permMode, "shift+tab still cycles YOLO back to code")
+	require.Equal(t, permission.PermissionModeNormal, ws.permMode, "C-c TAB still cycles YOLO back to code")
 
-	u.Update(altM)
+	pressModeMenuKey(u)
 	u.Update(tea.KeyPressMsg{Code: '2', Text: "2"})
 	require.False(t, u.dialog.ContainsDialog(dialog.ModeMenuID))
 	require.True(t, u.modeSwitching, "picking plan switches agents")
+}
+
+func pressModeMenuKey(u *UI) {
+	updateKeys(u, ctrlKey('c'), letterKey('p'))
+}
+
+func TestModeMenuLocalNavigation(t *testing.T) {
+	t.Parallel()
+	u, _ := newModeMenuTestUI(t)
+	pressModeMenuKey(u)
+
+	for _, step := range []struct {
+		key   tea.KeyPressMsg
+		title string
+	}{
+		{tea.KeyPressMsg{Code: tea.KeyDown}, "PLAN MODE"},
+		{ctrlKey('n'), "YOLO MODE"},
+		{letterKey('j'), "YOLO MODE"},
+		{letterKey('k'), "YOLO MODE"},
+		{tea.KeyPressMsg{Code: tea.KeyUp}, "PLAN MODE"},
+		{ctrlKey('p'), "NORMAL MODE"},
+	} {
+		u.Update(step.key)
+		require.True(t, u.dialog.ContainsDialog(dialog.ModeMenuID))
+		require.Contains(t, ansi.Strip(u.View().Content), "▌ "+step.title, step.key.String())
+		require.Equal(t, dialog.ModeNormal, u.currentMode(), "navigation does not switch modes")
+	}
 }
 
 func TestModeMenuOnlyWithAnEditor(t *testing.T) {
@@ -249,7 +275,7 @@ func newDefaultModeTestUI(t *testing.T, def config.DefaultMode) (*UI, *defaultMo
 func TestModeMenuTagsTheConfiguredDefault(t *testing.T) {
 	t.Parallel()
 	u, _ := newDefaultModeTestUI(t, config.DefaultModeSysadmin)
-	u.Update(tea.KeyPressMsg{Code: 'm', Mod: tea.ModAlt})
+	pressModeMenuKey(u)
 	_, y := screenPos(t, u.View(), "(default)")
 	_, sysadminY := screenPos(t, u.View(), "SYSADMIN MODE")
 	require.Equal(t, sysadminY, y)
@@ -267,7 +293,7 @@ func TestModeMenuDefaultsToYolo(t *testing.T) {
 func TestSetDefaultModeThroughUpdate(t *testing.T) {
 	t.Parallel()
 	u, ws := newDefaultModeTestUI(t, config.DefaultModeNormal)
-	u.Update(tea.KeyPressMsg{Code: 'm', Mod: tea.ModAlt})
+	pressModeMenuKey(u)
 
 	_, cmd := u.Update(tea.KeyPressMsg{Code: '3', Text: "#", Mod: tea.ModShift})
 	require.Equal(t, []string{fmt.Sprintf("%v options.default_mode=yolo", config.ScopeGlobal)}, ws.writes)
@@ -277,6 +303,18 @@ func TestSetDefaultModeThroughUpdate(t *testing.T) {
 	_, yoloY := screenPos(t, u.View(), "YOLO MODE")
 	require.Equal(t, yoloY, y, "the tag moves to the new default")
 	require.Contains(t, findInfo(t, cmd).Msg, "starts in YOLO mode")
+}
+
+func TestModeMenuShiftEnterSetsHighlightedModeAsDefault(t *testing.T) {
+	t.Parallel()
+	u, ws := newDefaultModeTestUI(t, config.DefaultModeNormal)
+	pressModeMenuKey(u)
+	u.Update(ctrlKey('n'))
+	u.Update(tea.KeyPressMsg{Code: tea.KeyEnter, Mod: tea.ModShift})
+
+	require.Equal(t, config.DefaultModePlan, ws.cfg.Options.DefaultMode)
+	require.True(t, u.dialog.ContainsDialog(dialog.ModeMenuID))
+	require.Equal(t, dialog.ModeNormal, u.currentMode(), "setting the default does not switch modes")
 }
 
 func TestSetDefaultModeOverriddenByProject(t *testing.T) {
@@ -326,7 +364,7 @@ func findInfo(t *testing.T, cmd tea.Cmd) util.InfoMsg {
 func TestSetDefaultModeByShiftClick(t *testing.T) {
 	t.Parallel()
 	u, ws := newDefaultModeTestUI(t, "")
-	u.Update(tea.KeyPressMsg{Code: 'm', Mod: tea.ModAlt})
+	pressModeMenuKey(u)
 	x, y := screenPos(t, u.View(), "SYSADMIN MODE")
 
 	click := tea.MouseClickMsg(tea.Mouse{X: x, Y: y, Button: tea.MouseLeft, Mod: tea.ModShift})
@@ -347,7 +385,7 @@ func TestSetDefaultModeByShiftClick(t *testing.T) {
 func TestSetDefaultModeByRightClick(t *testing.T) {
 	t.Parallel()
 	u, ws := newDefaultModeTestUI(t, "")
-	u.Update(tea.KeyPressMsg{Code: 'm', Mod: tea.ModAlt})
+	pressModeMenuKey(u)
 	x, y := screenPos(t, u.View(), "PLAN MODE")
 
 	u.Update(tea.MouseClickMsg(tea.Mouse{X: x, Y: y, Button: tea.MouseRight}))
@@ -363,7 +401,7 @@ func TestModeMenuAsksForKeyPositions(t *testing.T) {
 	t.Parallel()
 	u, _ := newModeMenuTestUI(t)
 	require.Equal(t, tea.KeyboardEnhancements{}, u.View().KeyboardEnhancements)
-	u.Update(tea.KeyPressMsg{Code: 'm', Mod: tea.ModAlt})
+	pressModeMenuKey(u)
 	ke := u.View().KeyboardEnhancements
 	require.True(t, ke.ReportAlternateKeys && ke.ReportAllKeysAsEscapeCodes && ke.ReportAssociatedText)
 	u.Update(tea.KeyPressMsg{Code: tea.KeyEscape})
@@ -376,7 +414,7 @@ func TestModeMenuAsksForKeyPositions(t *testing.T) {
 func TestModeMenuShiftNumberWithoutKeyPositions(t *testing.T) {
 	t.Parallel()
 	u, ws := newDefaultModeTestUI(t, "")
-	u.Update(tea.KeyPressMsg{Code: 'm', Mod: tea.ModAlt})
+	pressModeMenuKey(u)
 	u.Update(tea.KeyPressMsg{Code: '@', Text: "@"})
 	require.Equal(t, config.DefaultModePlan, ws.cfg.Options.DefaultMode)
 

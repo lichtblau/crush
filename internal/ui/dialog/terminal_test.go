@@ -79,6 +79,13 @@ func TestTerminalDialogForwardsKeysAsInput(t *testing.T) {
 	action = dialog.HandleMsg(tea.PasteMsg{Content: "pasted"})
 	_, ok = action.(ActionTerminalInput)
 	require.True(t, ok, "paste becomes terminal input, got %T", action)
+
+	// Host actions arrive as TerminalKeyMsg from the sequence dispatcher.
+	// The old one-key chords remain ordinary child input.
+	for _, r := range []rune{'q', 'f', 't'} {
+		action = dialog.HandleMsg(ctrlKey(r))
+		require.IsType(t, ActionTerminalInput{}, action, "raw ctrl+%c must reach the child", r)
+	}
 }
 
 func TestTerminalDialogCloseKeyKills(t *testing.T) {
@@ -86,9 +93,9 @@ func TestTerminalDialogCloseKeyKills(t *testing.T) {
 
 	dialog, session := newTerminalDialogForTest(t, "sleep 60")
 
-	action := dialog.HandleMsg(tea.KeyPressMsg{Code: 'q', Mod: tea.ModCtrl})
+	action := dialog.HandleMsg(TerminalKeyMsg("ctrl+c q"))
 	_, ok := action.(ActionTerminalKill)
-	require.True(t, ok, "ctrl+q should ask to terminate, got %T", action)
+	require.True(t, ok, "ctrl+c q should ask to terminate, got %T", action)
 	require.False(t, session.Exited(), "the dialog must not kill the session itself")
 }
 
@@ -97,9 +104,9 @@ func TestTerminalDialogFullscreenKeyToggles(t *testing.T) {
 
 	dialog, _ := newTerminalDialogForTest(t, "sleep 5")
 
-	action := dialog.HandleMsg(tea.KeyPressMsg{Code: 'f', Mod: tea.ModCtrl})
+	action := dialog.HandleMsg(TerminalKeyMsg("ctrl+c f"))
 	_, ok := action.(ActionTerminalFullscreen)
-	require.True(t, ok, "ctrl+f should ask to toggle fullscreen, got %T", action)
+	require.True(t, ok, "ctrl+c f should ask to toggle fullscreen, got %T", action)
 }
 
 func TestTerminalDialogHeaderShowsNoKeybinds(t *testing.T) {
@@ -189,14 +196,14 @@ func TestTerminalDialogAgentDrivenRefusesInput(t *testing.T) {
 	require.Nil(t, dialog.HandleMsg(tea.MouseMotionMsg{}))
 
 	// The escape hatches still work.
-	action = dialog.HandleMsg(tea.KeyPressMsg{Code: 'q', Mod: tea.ModCtrl})
+	action = dialog.HandleMsg(TerminalKeyMsg("ctrl+c q"))
 	require.IsType(t, ActionTerminalKill{}, action)
-	action = dialog.HandleMsg(tea.KeyPressMsg{Code: 'f', Mod: tea.ModCtrl})
+	action = dialog.HandleMsg(TerminalKeyMsg("ctrl+c f"))
 	require.IsType(t, ActionTerminalFullscreen{}, action)
 }
 
 // TestTerminalDialogViewKeyHelp checks both terminal kinds expose the same
-// ctrl+f fullscreen hint: an agent-driven pane is toggled, not cycled.
+// ctrl+c f fullscreen hint: an agent-driven pane is toggled, not cycled.
 func TestTerminalDialogViewKeyHelp(t *testing.T) {
 	t.Parallel()
 
@@ -277,7 +284,7 @@ func TestTerminalDialogTerminatedResult(t *testing.T) {
 	dialog, _ := newTerminalDialogForTest(t, "printf bye")
 
 	// The user closed the terminal before the command exited.
-	dialog.HandleMsg(tea.KeyPressMsg{Code: 'q', Mod: tea.ModCtrl})
+	dialog.HandleMsg(TerminalKeyMsg("ctrl+c q"))
 
 	action := dialog.HandleMsg(TerminalExitMsg{})
 	complete, ok := action.(ActionTerminalComplete)
@@ -531,9 +538,9 @@ func needsPOSIXShell(t *testing.T) {
 	}
 }
 
-// TestTerminalDialogHandKey checks ctrl+t on a terminal the agent owns:
-// it takes the keyboard from the agent, and gives it back. The user's own
-// terminals pass the key to their programs.
+// TestTerminalDialogHandKey checks ctrl+c t on a terminal the agent owns:
+// it takes the keyboard from the agent, and gives it back. Raw ctrl+t stays
+// ordinary terminal input rather than becoming a host action.
 func TestTerminalDialogHandKey(t *testing.T) {
 	t.Parallel()
 
@@ -541,22 +548,25 @@ func TestTerminalDialogHandKey(t *testing.T) {
 		Command:     "sleep 30",
 		AgentDriven: true,
 	})
-	ctrlT := tea.KeyPressMsg{Code: 't', Mod: tea.ModCtrl}
+	rawCtrlT := ctrlKey('t')
+	handKey := TerminalKeyMsg(TerminalHandKey)
 
 	_, ok := dialog.HandKey()
-	require.False(t, ok, "the user's own terminal keeps ctrl+t")
-	require.Nil(t, dialog.HandleMsg(ctrlT), "a read-only view refuses the key like any other")
+	require.False(t, ok, "a terminal without an agent owner has no handover key")
+	require.Nil(t, dialog.HandleMsg(rawCtrlT), "a read-only view refuses the key like any other")
 
 	session.HandToAgent("chat")
 	hand, ok := dialog.HandKey()
 	require.True(t, ok)
 	require.Equal(t, "take over", hand.Help().Desc)
-	require.Equal(t, ActionTerminalHandover{ToAgent: false}, dialog.HandleMsg(ctrlT))
+	require.Nil(t, dialog.HandleMsg(rawCtrlT), "raw ctrl+t must not trigger handover")
+	require.Equal(t, ActionTerminalHandover{ToAgent: false}, dialog.HandleMsg(handKey))
 
 	dialog.SetAgentDriven(false)
 	hand, _ = dialog.HandKey()
 	require.Equal(t, "give to agent", hand.Help().Desc)
-	require.Equal(t, ActionTerminalHandover{ToAgent: true}, dialog.HandleMsg(ctrlT))
+	require.IsType(t, ActionTerminalInput{}, dialog.HandleMsg(rawCtrlT), "raw ctrl+t reaches the child")
+	require.Equal(t, ActionTerminalHandover{ToAgent: true}, dialog.HandleMsg(handKey))
 	require.IsType(t, ActionTerminalInput{}, dialog.HandleMsg(tea.KeyPressMsg{Code: 'a', Text: "a"}),
 		"the user types into the terminal they hold")
 }

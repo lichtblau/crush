@@ -71,7 +71,7 @@ func NewReasoning(com *common.Common) (*Reasoning, error) {
 	r.input.Focus()
 
 	r.keyMap.Select = key.NewBinding(
-		key.WithKeys("enter", "ctrl+y"),
+		key.WithKeys("enter"),
 		key.WithHelp("enter", "confirm"),
 	)
 	r.keyMap.Next = key.NewBinding(

@@ -44,7 +44,11 @@ func TestTerminalsEmpty(t *testing.T) {
 	d := newTerminalsForTest()
 	require.Contains(t, drawTerminals(d), "No running terminals.")
 	require.Nil(t, d.HandleMsg(tea.KeyPressMsg{Code: tea.KeyEnter}))
-	require.Nil(t, d.HandleMsg(tea.KeyPressMsg{Code: 'x', Mod: tea.ModCtrl}))
+	_, opened := d.HandleMsg(ctrlKey('y')).(ActionOpenTerminal)
+	require.False(t, opened, "raw ctrl+y must not open a terminal")
+	_, killed := d.HandleMsg(ctrlKey('x')).(ActionKillTerminal)
+	require.False(t, killed, "raw ctrl+x must not kill a terminal")
+	require.Nil(t, pressCtrlCKey(t, d, 'k'))
 }
 
 func TestTerminalsOpenAndKill(t *testing.T) {
@@ -53,12 +57,25 @@ func TestTerminalsOpenAndKill(t *testing.T) {
 	first, second := &shell.InteractiveSession{}, &shell.InteractiveSession{}
 	d := newTerminalsForTest(TerminalEntry{Session: first}, TerminalEntry{Session: second})
 
+	// Emacs navigation wraps in both directions.
+	require.Nil(t, d.HandleMsg(ctrlKey('p')))
+	require.Same(t, second, d.list.SelectedItem().(*TerminalItem).entry.Session)
+	require.Nil(t, d.HandleMsg(ctrlKey('n')))
+	require.Same(t, first, d.list.SelectedItem().(*TerminalItem).entry.Session)
+
 	open, ok := d.HandleMsg(tea.KeyPressMsg{Code: tea.KeyEnter}).(ActionOpenTerminal)
 	require.True(t, ok)
 	require.Same(t, first, open.Session)
 
-	d.HandleMsg(tea.KeyPressMsg{Code: tea.KeyDown})
-	kill, ok := d.HandleMsg(tea.KeyPressMsg{Code: 'x', Mod: tea.ModCtrl}).(ActionKillTerminal)
+	require.Nil(t, d.HandleMsg(ctrlKey('n')))
+	// The legacy one-key chords neither open nor kill a terminal.
+	_, opened := d.HandleMsg(ctrlKey('y')).(ActionOpenTerminal)
+	require.False(t, opened, "raw ctrl+y must not open a terminal")
+	_, killed := d.HandleMsg(ctrlKey('x')).(ActionKillTerminal)
+	require.False(t, killed, "raw ctrl+x must not kill a terminal")
+	require.Len(t, d.list.Items(), 2)
+
+	kill, ok := pressCtrlCKey(t, d, 'k').(ActionKillTerminal)
 	require.True(t, ok)
 	require.Same(t, second, kill.Session)
 	require.Len(t, d.list.Items(), 1, "a killed terminal leaves the list")

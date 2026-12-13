@@ -38,6 +38,10 @@ func modeKey(s string) tea.KeyPressMsg {
 		return tea.KeyPressMsg{Code: tea.KeyEnter}
 	case "esc":
 		return tea.KeyPressMsg{Code: tea.KeyEscape}
+	case "ctrl+p":
+		return ctrlKey('p')
+	case "ctrl+n":
+		return ctrlKey('n')
 	}
 	return tea.KeyPressMsg{Code: rune(s[0]), Text: s}
 }
@@ -165,11 +169,17 @@ func TestModeMenuKeys(t *testing.T) {
 	require.Equal(t, ModeSysadmin, d.selected, "up wraps to the last mode")
 	require.Nil(t, d.HandleMsg(modeKey("down")))
 	require.Equal(t, ModeNormal, d.selected, "down wraps to the first mode")
-	require.Nil(t, d.HandleMsg(modeKey("j")))
-	require.Nil(t, d.HandleMsg(modeKey("j")))
+	require.Nil(t, d.HandleMsg(modeKey("ctrl+n")))
+	require.Nil(t, d.HandleMsg(modeKey("ctrl+n")))
 	require.Equal(t, ModeYolo, d.selected)
-	require.Nil(t, d.HandleMsg(modeKey("k")))
+	require.Nil(t, d.HandleMsg(modeKey("ctrl+p")))
 	require.Equal(t, ModePlan, d.selected)
+
+	// The old Vim keys do not move the local menu selection.
+	for _, r := range []string{"j", "k"} {
+		require.Nil(t, d.HandleMsg(modeKey(r)))
+		require.Equal(t, ModePlan, d.selected, "%s must not move selection", r)
+	}
 
 	require.Equal(t, ActionSelectMode{Mode: ModePlan}, d.HandleMsg(modeKey("enter")))
 	for i, want := range []Mode{ModeNormal, ModePlan, ModeYolo, ModeSysadmin} {

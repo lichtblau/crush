@@ -20,10 +20,10 @@ type chooseKeyMap struct {
 
 func defaultChooseKeyMap() chooseKeyMap {
 	return chooseKeyMap{
-		Up:      key.NewBinding(key.WithKeys("up", "k"), key.WithHelp("↑/↓", "select")),
-		Down:    key.NewBinding(key.WithKeys("down", "j"), key.WithHelp("", "")),
+		Up:      key.NewBinding(key.WithKeys("up", "ctrl+p"), key.WithHelp("↑/↓", "select")),
+		Down:    key.NewBinding(key.WithKeys("down", "ctrl+n"), key.WithHelp("", "")),
 		Confirm: key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "confirm")),
-		Cancel:  key.NewBinding(key.WithKeys("ctrl+c", "esc"), key.WithHelp("esc", "cancel")),
+		Cancel:  key.NewBinding(key.WithKeys("ctrl+g", "esc", "alt+esc"), key.WithHelp("ctrl+g", "cancel")),
 	}
 }
 

@@ -6,7 +6,7 @@ tags: API Keys, Environment Variable, Provider, By the Way
 ---
 
 You can use Crush with many other providers such as Anthopic, OpenAI,
-Gemini, OpenRouter and so on. Press <kbd>ctrl+l</kbd> to open the model picker,
+Gemini, OpenRouter and so on. Press <kbd>C-c m</kbd> to open the model picker,
 choose the provider of your choice, and paste your API key.
 
 That said, you can also set environment variables for preferred providers:

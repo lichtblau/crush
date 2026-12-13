@@ -9,6 +9,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/crush/internal/ui/common"
+	"github.com/charmbracelet/crush/internal/ui/keyseq"
 	"github.com/charmbracelet/crush/internal/ui/list"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	uv "github.com/charmbracelet/ultraviolet"
@@ -33,10 +34,11 @@ const (
 // Theme is the theme management dialog. It lists all available themes
 // with shortcuts to switch, rename, and create new themes.
 type Theme struct {
-	com   *common.Common
-	help  help.Model
-	list  *list.FilterableList
-	input textinput.Model
+	com        *common.Common
+	keyMatcher keyseq.Matcher
+	help       help.Model
+	list       *list.FilterableList
+	input      textinput.Model
 
 	mode          themesMode
 	selectedIndex int
@@ -106,7 +108,7 @@ var (
 
 // NewTheme creates a new theme management dialog.
 func NewTheme(com *common.Common) *Theme {
-	th := &Theme{com: com}
+	th := &Theme{com: com, keyMatcher: keyseq.NewMatcher("ctrl+c")}
 
 	h := help.New()
 	h.Styles = com.Styles.DialogHelpStyles()
@@ -122,7 +124,7 @@ func NewTheme(com *common.Common) *Theme {
 	th.input.Focus()
 
 	th.keyMap.Select = key.NewBinding(
-		key.WithKeys("enter", "ctrl+y"),
+		key.WithKeys("enter"),
 		key.WithHelp("enter", "confirm"),
 	)
 	th.keyMap.Next = key.NewBinding(
@@ -135,27 +137,27 @@ func NewTheme(com *common.Common) *Theme {
 	)
 	th.keyMap.UpDown = upDownKey("choose")
 	th.keyMap.EditTheme = key.NewBinding(
-		key.WithKeys("ctrl+e"),
-		key.WithHelp("ctrl+e", "edit"),
+		key.WithKeys("ctrl+c e"),
+		key.WithHelp("ctrl+c e", "edit"),
 	)
 	th.keyMap.Rename = key.NewBinding(
-		key.WithKeys("ctrl+r"),
-		key.WithHelp("ctrl+r", "rename"),
+		key.WithKeys("ctrl+c r"),
+		key.WithHelp("ctrl+c r", "rename"),
 	)
 	th.keyMap.Revert = key.NewBinding(
-		key.WithKeys("ctrl+d"),
-		key.WithHelp("ctrl+d", "revert"),
+		key.WithKeys("ctrl+c v"),
+		key.WithHelp("ctrl+c v", "revert"),
 	)
 	th.keyMap.Delete = key.NewBinding(
-		key.WithKeys("ctrl+x"),
-		key.WithHelp("ctrl+x", "delete"),
+		key.WithKeys("ctrl+c d"),
+		key.WithHelp("ctrl+c d", "delete"),
 	)
 	th.keyMap.ConfirmDelete = key.NewBinding(
 		key.WithKeys("y", "enter"),
 		key.WithHelp("y", "delete"),
 	)
 	th.keyMap.CancelDelete = key.NewBinding(
-		key.WithKeys("n", "esc"),
+		key.WithKeys("n", "ctrl+g", "esc", "alt+esc"),
 		key.WithHelp("n", "cancel"),
 	)
 	th.keyMap.ConfirmRename = key.NewBinding(
@@ -263,25 +265,32 @@ func (th *Theme) selectPrevTheme() {
 func (th *Theme) HandleMsg(msg tea.Msg) Action {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
+		if th.mode == themesModeNormal {
+			if th.keyMatcher.Handle(msg) {
+				return nil
+			}
+		} else {
+			th.keyMatcher.Reset()
+		}
 		switch th.mode {
 		case themesModeDeleting:
 			switch {
-			case key.Matches(msg, th.keyMap.ConfirmDelete):
+			case th.keyMatcher.Matches(msg, th.keyMap.ConfirmDelete):
 				action := th.confirmDelete()
 				th.mode = themesModeNormal
 				th.setThemeItems()
 				return action
-			case key.Matches(msg, th.keyMap.CancelDelete):
+			case th.keyMatcher.Matches(msg, th.keyMap.CancelDelete):
 				th.mode = themesModeNormal
 				th.setThemeItems()
 			}
 		case themesModeRenaming:
 			switch {
-			case key.Matches(msg, th.keyMap.ConfirmRename):
+			case th.keyMatcher.Matches(msg, th.keyMap.ConfirmRename):
 				action := th.confirmRename()
 				th.setThemeItems()
 				return action
-			case key.Matches(msg, th.keyMap.CancelRename):
+			case th.keyMatcher.Matches(msg, th.keyMap.CancelRename):
 				th.mode = themesModeNormal
 				th.setThemeItems()
 			default:
@@ -295,9 +304,9 @@ func (th *Theme) HandleMsg(msg tea.Msg) Action {
 			}
 		default:
 			switch {
-			case key.Matches(msg, th.keyMap.Close):
+			case th.keyMatcher.Matches(msg, th.keyMap.Close):
 				return ActionRevertThemePreview{}
-			case key.Matches(msg, th.keyMap.EditTheme):
+			case th.keyMatcher.Matches(msg, th.keyMap.EditTheme):
 				selectedItem := th.list.SelectedItem()
 				if selectedItem == nil {
 					break
@@ -307,7 +316,7 @@ func (th *Theme) HandleMsg(msg tea.Msg) Action {
 					break
 				}
 				return ActionEditTheme{Name: themeItem.name}
-			case key.Matches(msg, th.keyMap.Rename):
+			case th.keyMatcher.Matches(msg, th.keyMap.Rename):
 				selectedItem := th.list.SelectedItem()
 				if selectedItem == nil {
 					break
@@ -322,14 +331,14 @@ func (th *Theme) HandleMsg(msg tea.Msg) Action {
 				th.selectedIndex = th.list.Selected()
 				th.mode = themesModeRenaming
 				th.setThemeItems()
-			case key.Matches(msg, th.keyMap.Delete):
+			case th.keyMatcher.Matches(msg, th.keyMap.Delete):
 				if !th.canDeleteSelected() {
 					break
 				}
 				th.selectedIndex = th.list.Selected()
 				th.mode = themesModeDeleting
 				th.setThemeItems()
-			case key.Matches(msg, th.keyMap.Revert):
+			case th.keyMatcher.Matches(msg, th.keyMap.Revert):
 				selectedItem := th.list.SelectedItem()
 				if selectedItem == nil {
 					break
@@ -339,17 +348,17 @@ func (th *Theme) HandleMsg(msg tea.Msg) Action {
 					break
 				}
 				return ActionRevertOverriddenTheme{Name: themeItem.name}
-			case key.Matches(msg, th.keyMap.Previous):
+			case th.keyMatcher.Matches(msg, th.keyMap.Previous):
 				th.list.Focus()
 				th.selectPrevTheme()
 				th.list.ScrollToSelected()
 				return th.previewAction()
-			case key.Matches(msg, th.keyMap.Next):
+			case th.keyMatcher.Matches(msg, th.keyMap.Next):
 				th.list.Focus()
 				th.selectNextTheme()
 				th.list.ScrollToSelected()
 				return th.previewAction()
-			case key.Matches(msg, th.keyMap.Select):
+			case th.keyMatcher.Matches(msg, th.keyMap.Select):
 				selectedItem := th.list.SelectedItem()
 				if selectedItem == nil {
 					break
@@ -363,6 +372,9 @@ func (th *Theme) HandleMsg(msg tea.Msg) Action {
 				}
 				return ActionSwitchTheme{Theme: themeItem.name}
 			default:
+				if th.keyMatcher.Sequence() != "" {
+					return nil
+				}
 				var cmd tea.Cmd
 				th.input, cmd = th.input.Update(msg)
 				value := th.input.Value()

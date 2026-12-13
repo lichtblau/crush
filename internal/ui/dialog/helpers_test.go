@@ -16,10 +16,10 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// escLabel returns the help label bound to esc, or "" when none is.
+// escLabel returns the description for the shared cancel/exit binding, or "" when none is.
 func escLabel(bindings []key.Binding) string {
 	for _, b := range bindings {
-		if b.Help().Key == "esc" {
+		if b.Help().Key == "ctrl+g" {
 			return b.Help().Desc
 		}
 	}
@@ -38,6 +38,32 @@ func (pickerTestWorkspace) WorkingDir() string { return "/nonexistent-crush-test
 func newPickerTestCommon() *common.Common {
 	s := styles.CharmtonePantera()
 	return &common.Common{Styles: &s, Workspace: pickerTestWorkspace{}}
+}
+
+func ctrlKey(r rune) tea.KeyPressMsg {
+	return tea.KeyPressMsg{Code: r, Mod: tea.ModCtrl}
+}
+
+type actionKeyHandler interface {
+	HandleMsg(tea.Msg) Action
+}
+
+// pressTwoKeySequence sends the two raw key events that make up a sequence
+// and returns the action produced by the second event.
+func pressTwoKeySequence(t *testing.T, d actionKeyHandler, first, second tea.KeyPressMsg) Action {
+	t.Helper()
+	require.Nil(t, d.HandleMsg(first), "the sequence prefix must wait for another key")
+	return d.HandleMsg(second)
+}
+
+func pressCtrlCKey(t *testing.T, d actionKeyHandler, r rune) Action {
+	t.Helper()
+	return pressTwoKeySequence(t, d, ctrlKey('c'), tea.KeyPressMsg{Code: r, Text: string(r)})
+}
+
+func pressCtrlXCtrlC(t *testing.T, d actionKeyHandler) Action {
+	t.Helper()
+	return pressTwoKeySequence(t, d, ctrlKey('x'), ctrlKey('c'))
 }
 
 // drawFits draws d into a w×h screen and asserts the whole dialog frame

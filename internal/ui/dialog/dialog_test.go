@@ -45,13 +45,13 @@ func TestPickerHelpPutsEscNearTheFront(t *testing.T) {
 	for name, h := range helps {
 		pos := -1
 		for i, b := range h {
-			if b.Help().Key == "esc" {
+			if b.Help().Key == "ctrl+g" {
 				pos = i
 				break
 			}
 		}
-		require.GreaterOrEqual(t, pos, 0, "%s has no esc hint", name)
-		require.LessOrEqual(t, pos, 1, "%s lists esc too late", name)
+		require.GreaterOrEqual(t, pos, 0, "%s has no ctrl+g hint", name)
+		require.LessOrEqual(t, pos, 1, "%s lists ctrl+g too late", name)
 	}
 }
 

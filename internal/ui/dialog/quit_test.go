@@ -25,6 +25,16 @@ func TestQuitKeyboardUnchanged(t *testing.T) {
 	require.IsType(t, ActionQuit{}, q.HandleMsg(tea.KeyPressMsg{Code: tea.KeyEnter}))
 }
 
+func TestQuitRepeatedCtrlXCtrlC(t *testing.T) {
+	t.Parallel()
+
+	q := newTestQuit()
+	require.Nil(t, q.HandleMsg(ctrlKey('c')), "raw ctrl+c alone must not quit")
+
+	q = newTestQuit()
+	require.IsType(t, ActionQuit{}, pressCtrlXCtrlC(t, q))
+}
+
 // TestQuitWrapsTextToSmallTerminal verifies that the question, subagent
 // warning and hints wrap to a small terminal so the whole dialog, buttons
 // included, stays on screen. Previously the lines rendered at their natural

@@ -73,7 +73,7 @@ func TestAPIKeyInputConfigPathWraps(t *testing.T) {
 			}
 			require.NotEqual(t, -1, start)
 			for _, l := range lines[start:] {
-				if strings.Contains(l, "enter submit") {
+				if strings.Contains(l, "RET submit") {
 					break
 				}
 				text := strings.Trim(l, " │")
@@ -101,10 +101,10 @@ func TestAPIKeyInputHelpMatchesState(t *testing.T) {
 		want, notWant []string
 		esc           string
 	}{
-		APIKeyInputStateInitial:   {want: []string{"enter submit"}, esc: CloseKey.Help().Desc},
-		APIKeyInputStateError:     {want: []string{"enter submit"}, esc: CloseKey.Help().Desc},
-		APIKeyInputStateVerifying: {notWant: []string{"enter submit"}},
-		APIKeyInputStateVerified:  {want: []string{"enter save & continue"}},
+		APIKeyInputStateInitial:   {want: []string{"RET submit"}, esc: CloseKey.Help().Desc},
+		APIKeyInputStateError:     {want: []string{"RET submit"}, esc: CloseKey.Help().Desc},
+		APIKeyInputStateVerifying: {notWant: []string{"RET submit"}},
+		APIKeyInputStateVerified:  {want: []string{"RET save & continue"}},
 	}
 	for st, c := range cases {
 		m := newTestAPIKeyInput()
@@ -141,7 +141,7 @@ func TestAPIKeyInputShrinksToShortScreen(t *testing.T) {
 		for h := 16; h >= 7; h-- {
 			m := newTestAPIKeyInput()
 			lines := drawFits(t, m, w, h)
-			require.Contains(t, strings.Join(lines, "\n"), "esc exit", "%dx%d", w, h)
+			require.Contains(t, strings.Join(lines, "\n"), "C-g exit", "%dx%d", w, h)
 			cur := m.Draw(uv.NewScreenBuffer(w, h), uvRect(w, h))
 			require.NotNil(t, cur, "%dx%d", w, h)
 			require.Contains(t, lines[cur.Y], "> Paste", "%dx%d", w, h)

@@ -246,7 +246,7 @@ func testSessions(n int) []session.Session {
 
 func deleteSelectedSession(t *testing.T, dialog *Session) {
 	t.Helper()
-	dialog.HandleMsg(tea.KeyPressMsg{Code: 'x', Mod: tea.ModCtrl})
+	pressCtrlCKey(t, dialog, 'd')
 	require.Equal(t, sessionsModeDeleting, dialog.sessionsMode)
 	dialog.HandleMsg(tea.KeyPressMsg{Code: 'y'})
 	require.Equal(t, sessionsModeNormal, dialog.sessionsMode)
@@ -308,6 +308,6 @@ func TestSessionFitsShortTerminal(t *testing.T) {
 	for _, h := range []int{7, 8, 9} {
 		dialog := newSessionMouseDialog(t, testSessions(5), "")
 		lines := drawFits(t, dialog, 40, h)
-		require.Contains(t, strings.Join(lines, "\n"), "esc exit", "help visible at 40x%d", h)
+		require.Contains(t, strings.Join(lines, "\n"), "C-g exit", "help visible at 40x%d", h)
 	}
 }

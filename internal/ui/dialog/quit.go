@@ -11,6 +11,7 @@ import (
 
 	"github.com/charmbracelet/crush/internal/ui/common"
 	"github.com/charmbracelet/crush/internal/ui/keyhint"
+	"github.com/charmbracelet/crush/internal/ui/keyseq"
 	uv "github.com/charmbracelet/ultraviolet"
 )
 
@@ -21,12 +22,13 @@ const QuitID = "quit"
 const (
 	quitQuestion    = "Are you sure you want to quit?"
 	quitHintLineOne = "To quit without confirmation"
-	quitHintLineTwo = "press ctrl+c twice."
+	quitHintLineTwo = "repeat ctrl+x ctrl+c."
 )
 
 // Quit represents a confirmation dialog for quitting the application.
 type Quit struct {
 	com        *common.Common
+	keyMatcher keyseq.Matcher
 	selectedNo bool // true if "No" button is selected
 	compositor *lipgloss.Compositor
 	hoverX     int
@@ -53,9 +55,10 @@ func NewQuit(com *common.Common, runningSubAgents int) *Quit {
 		com:              com,
 		selectedNo:       true,
 		runningSubAgents: runningSubAgents,
+		keyMatcher:       keyseq.NewMatcher("ctrl+x"),
 	}
 	q.keyMap.LeftRight = key.NewBinding(
-		key.WithKeys("left", "right"),
+		key.WithKeys("left", "right", "ctrl+b", "ctrl+f"),
 		key.WithHelp("←/→", "switch options"),
 	)
 	q.keyMap.EnterSpace = key.NewBinding(
@@ -63,8 +66,8 @@ func NewQuit(com *common.Common, runningSubAgents int) *Quit {
 		key.WithHelp("enter/space", "confirm"),
 	)
 	q.keyMap.Yes = key.NewBinding(
-		key.WithKeys("y", "Y", "ctrl+c"),
-		key.WithHelp("y/Y/ctrl+c", "yes"),
+		key.WithKeys("y", "Y"),
+		key.WithHelp("y/Y", "yes"),
 	)
 	q.keyMap.No = key.NewBinding(
 		key.WithKeys("n", "N"),
@@ -76,8 +79,8 @@ func NewQuit(com *common.Common, runningSubAgents int) *Quit {
 	)
 	q.keyMap.Close = CloseKey
 	q.keyMap.Quit = key.NewBinding(
-		key.WithKeys("ctrl+c"),
-		key.WithHelp("ctrl+c", "quit"),
+		key.WithKeys("ctrl+x ctrl+c"),
+		key.WithHelp("ctrl+x ctrl+c", "quit"),
 	)
 	return q
 }
@@ -95,21 +98,24 @@ func (q *Quit) HandleMsg(msg tea.Msg) Action {
 	case tea.MouseClickMsg:
 		return q.handleMouseClick(msg)
 	case tea.KeyPressMsg:
+		if q.keyMatcher.Handle(msg) {
+			return nil
+		}
 		switch {
-		case key.Matches(msg, q.keyMap.Quit):
+		case q.keyMatcher.Matches(msg, q.keyMap.Quit):
 			return ActionQuit{}
-		case key.Matches(msg, q.keyMap.Close):
+		case q.keyMatcher.Matches(msg, q.keyMap.Close):
 			return ActionClose{}
-		case key.Matches(msg, q.keyMap.LeftRight, q.keyMap.Tab):
+		case q.keyMatcher.Matches(msg, q.keyMap.LeftRight, q.keyMap.Tab):
 			q.selectedNo = !q.selectedNo
-		case key.Matches(msg, q.keyMap.EnterSpace):
+		case q.keyMatcher.Matches(msg, q.keyMap.EnterSpace):
 			if !q.selectedNo {
 				return ActionQuit{}
 			}
 			return ActionClose{}
-		case key.Matches(msg, q.keyMap.Yes):
+		case q.keyMatcher.Matches(msg, q.keyMap.Yes):
 			return ActionQuit{}
-		case key.Matches(msg, q.keyMap.No, q.keyMap.Close):
+		case q.keyMatcher.Matches(msg, q.keyMap.No, q.keyMap.Close):
 			return ActionClose{}
 		}
 	}

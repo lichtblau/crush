@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/crush/internal/config"
 	"github.com/charmbracelet/crush/internal/csync"
 	"github.com/charmbracelet/crush/internal/message"
@@ -85,8 +84,8 @@ func TestConversationDetailsKeyBinding(t *testing.T) {
 	require.Contains(t, ansi.Strip(assistant.Render(100)), "key reasoning detail marker")
 	require.Contains(t, ansi.Strip(edit.Render(100)), "conversation diff detail marker")
 
-	toggle := tea.KeyPressMsg{Code: 'd', Mod: tea.ModAlt}
-	u.handleKeyPressMsg(toggle)
+	toggle := func() { updateKeys(u, ctrlKey('c'), letterKey('d')) }
+	toggle()
 	require.Equal(t, ConversationDetailCompact, u.chat.detailLevel)
 	require.NotContains(t, ansi.Strip(assistant.Render(100)), "key reasoning detail marker")
 	require.Contains(t, ansi.Strip(assistant.Render(100)), "key assistant response marker")
@@ -99,7 +98,7 @@ func TestConversationDetailsKeyBinding(t *testing.T) {
 	require.NotContains(t, ansi.Strip(appended.Render(100)), "appended reasoning detail marker")
 	require.Contains(t, ansi.Strip(appended.Render(100)), "appended response marker")
 
-	u.handleKeyPressMsg(toggle)
+	toggle()
 	require.Equal(t, ConversationDetailMinimal, u.chat.detailLevel)
 	require.Len(t, u.chat.Messages(), 4)
 	require.Equal(t, 3, u.chat.Len())
@@ -123,7 +122,7 @@ func TestConversationDetailsKeyBinding(t *testing.T) {
 		Metadata:   `{"additions":1,"removals":0,"old_content":"old","new_content":"late hidden update marker"}`,
 	})
 
-	u.handleKeyPressMsg(toggle)
+	toggle()
 	require.Equal(t, ConversationDetailFull, u.chat.detailLevel)
 	require.Equal(t, 5, u.chat.Len())
 	require.Contains(t, ansi.Strip(assistant.Render(100)), "key reasoning detail marker")
@@ -133,14 +132,14 @@ func TestConversationDetailsKeyBinding(t *testing.T) {
 	require.Contains(t, full, "Edit")
 	require.Contains(t, full, "late hidden update marker")
 
-	u.handleKeyPressMsg(toggle)
+	toggle()
 	replacement := conversationDetailsAssistant(u.com.Styles, "details-replacement", "replacement reasoning detail marker", "replacement response marker")
 	u.chat.SetMessages(replacement)
 	require.NotContains(t, ansi.Strip(replacement.Render(100)), "replacement reasoning detail marker")
-	u.handleKeyPressMsg(toggle)
+	toggle()
 	require.Equal(t, ConversationDetailMinimal, u.chat.detailLevel)
 	require.NotContains(t, ansi.Strip(replacement.Render(100)), "replacement reasoning detail marker")
-	u.handleKeyPressMsg(toggle)
+	toggle()
 	require.Equal(t, ConversationDetailFull, u.chat.detailLevel)
 	require.Contains(t, ansi.Strip(replacement.Render(100)), "replacement reasoning detail marker")
 

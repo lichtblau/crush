@@ -87,13 +87,13 @@ func TestShortHelpLineKeepsEsc(t *testing.T) {
 		escKey("exit"),
 		upDownKey("choose"),
 	}
-	exact := "enter confirm • esc exit"
+	exact := "RET confirm • C-g exit"
 	require.Equal(t, exact, ansi.Strip(shortHelpLine(&h, bindings, ansi.StringWidth(exact))))
 	require.Equal(t, exact+" …", ansi.Strip(shortHelpLine(&h, bindings, ansi.StringWidth(exact)+2)))
 
 	// One cell too narrow for both: esc goes first rather than being lost.
 	got := ansi.Strip(shortHelpLine(&h, bindings, ansi.StringWidth(exact)-1))
-	require.True(t, strings.HasPrefix(got, "esc exit"), "got %q", got)
+	require.True(t, strings.HasPrefix(got, "C-g exit"), "got %q", got)
 }
 
 // TestRenderContextChromeHeight verifies ChromeHeight leaves exactly the

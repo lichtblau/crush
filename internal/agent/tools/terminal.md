@@ -5,7 +5,7 @@ Use this tool when a command needs a terminal: it prompts for input (logins, tok
 At any moment either you or the user holds a terminal's keyboard. The wait parameter on start decides who holds it first, and handover and take move it later:
 
 - User at the keyboard (default): the user acts in it — writing a commit message, logging in, finishing a TUI. You wait: the call does not return until the command exits, the user hands you the keyboard or closes the terminal, or a 5-minute budget elapses, and the response is the transcript (or the screen, when they handed it to you). The session runs at the size of the panel the user sees.
-- You at the keyboard (wait: false): you drive it with write/read while the user watches. The panel is read-only for them: their keystrokes and mouse events do not reach the command, so they cannot interfere with what you are doing. The session runs full-window height (a ghost fullscreen) while the user's panel shows only the top slice of it — you see far more rows than the panel displays, and the geometry line in every result tells you the real size. The user can focus the panel and press ctrl+f to see the whole logical screen fullscreen.
+- You at the keyboard (wait: false): you drive it with write/read while the user watches. The panel is read-only for them: their keystrokes and mouse events do not reach the command, so they cannot interfere with what you are doing. The session runs full-window height (a ghost fullscreen) while the user's panel shows only the top slice of it — you see far more rows than the panel displays, and the geometry line in every result tells you the real size. The user can focus the panel and press `C-c f` to see the whole logical screen fullscreen.
 
 <actions>
 - start: run a command in a new terminal session. Blocks for the user by default (see above); with wait: false it returns a session ID immediately and the user gets a read-only view.
@@ -17,7 +17,7 @@ At any moment either you or the user holds a terminal's keyboard. The wait param
 - take: ask the user for the keyboard of a terminal they hold: one they opened themselves, or one you handed them. The user approves it like any other permission; then you drive it and they watch.
 </actions>
 
-Each write and paste asks the user for permission, since a shell or REPL runs whatever you type. Navigation is the exception: once the user approves a write of only arrow keys, home/end, pageup/pagedown, tab, shift+tab, esc, or mouse wheel scrolling into a terminal, later navigation-only writes there go through without asking, so keep navigation in writes of its own. Text, enter, and clicks always ask. Commands on the block list are refused in written or pasted text too. You can only write to, paste into, or kill a terminal while you hold its keyboard. A terminal the user opened themselves, or one you handed to them, is read-only to you until you take it. In a terminal you started or took, the user can press ctrl+t in the panel at any time to hand the keyboard back to you or to take it from you; a write then reports who holds it.
+Each write and paste asks the user for permission, since a shell or REPL runs whatever you type. Navigation is the exception: once the user approves a write of only arrow keys, home/end, pageup/pagedown, tab, shift+tab, esc, or mouse wheel scrolling into a terminal, later navigation-only writes there go through without asking, so keep navigation in writes of its own. Text, enter, and clicks always ask. Commands on the block list are refused in written or pasted text too. You can only write to, paste into, or kill a terminal while you hold its keyboard. A terminal the user opened themselves, or one you handed to them, is read-only to you until you take it. In a terminal you started or took, the user can press `C-c t` in the focused panel at any time to hand the keyboard back to you or to take it from you; a write then reports who holds it.
 
 <keys>
 Send named keys instead of raw escape sequences; they are encoded for whatever mode the program enabled, which raw byte sequences cannot know:
@@ -55,7 +55,7 @@ The user can take the keyboard from you at any time: re-read before assuming sta
 - When a waiting start or handover reports the session is still running, the user is likely still working: wait again with { "action": "read", "wait_seconds": 300 } rather than taking the keyboard; the read returns as soon as they hand it back
 - Hand the keyboard over instead of asking the user to type a secret into the chat, and never ask for one there
 - session_id is optional: it defaults to the running session
-- The user can end a session with ctrl+q, which kills the command; a later read reports the exit
+- In the focused panel, the user can press `C-c C-c` to send Ctrl+C to the command or `C-c q` to kill it; a later read reports the exit
 - Results are plain text (not ANSI bytes) and truncated like bash output
 - Commands that do not need a terminal belong in bash: it is faster and does not open a dialog
 </usage_notes>

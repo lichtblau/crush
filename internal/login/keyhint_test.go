@@ -15,12 +15,13 @@ func TestAuthTUIHintsFollowKeyGlyphsOption(t *testing.T) {
 	t.Cleanup(func() { keyhint.Configure(nil) })
 
 	tests := []struct {
-		name   string
-		glyphs bool
-		cancel string
+		name    string
+		glyphs  bool
+		cancel  string
+		proceed string
 	}{
-		{name: "on", glyphs: true, cancel: "⌃c cancel"},
-		{name: "off", glyphs: false, cancel: "ctrl+c cancel"},
+		{name: "on", glyphs: true, cancel: "⌃g cancel", proceed: "enter continue"},
+		{name: "off", glyphs: false, cancel: "C-g cancel", proceed: "RET continue"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -29,7 +30,9 @@ func TestAuthTUIHintsFollowKeyGlyphsOption(t *testing.T) {
 
 			m := newAuthModel(PlatformHyper, func() flow { return fakeCodeEntryFlow{} })
 
-			require.Contains(t, ansi.Strip(m.content()), tt.cancel)
+			view := ansi.Strip(m.content())
+			require.Contains(t, view, tt.cancel)
+			require.Contains(t, view, tt.proceed)
 		})
 	}
 }

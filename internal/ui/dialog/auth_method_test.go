@@ -81,22 +81,27 @@ func TestAuthMethodClose(t *testing.T) {
 	require.True(t, ok)
 }
 
-func TestAuthMethodVimKeysToggle(t *testing.T) {
+func TestAuthMethodEmacsKeysToggle(t *testing.T) {
 	t.Parallel()
 
-	m := newTestAuthMethod()
-	m.HandleMsg(tea.KeyPressMsg{Code: 'l', Text: "l"})
-	action := m.HandleMsg(tea.KeyPressMsg{Code: tea.KeyEnter})
-	selected, ok := action.(ActionSelectAuthMethod)
-	require.True(t, ok)
-	require.False(t, selected.UseOAuth)
+	for _, key := range []tea.KeyPressMsg{ctrlKey('f'), ctrlKey('b')} {
+		m := newTestAuthMethod()
+		m.HandleMsg(key)
+		action := m.HandleMsg(tea.KeyPressMsg{Code: tea.KeyEnter})
+		selected, ok := action.(ActionSelectAuthMethod)
+		require.True(t, ok)
+		require.False(t, selected.UseOAuth, "%s should select API key", key.String())
+	}
 
-	m = newTestAuthMethod()
-	m.HandleMsg(tea.KeyPressMsg{Code: 'h', Text: "h"})
-	action = m.HandleMsg(tea.KeyPressMsg{Code: tea.KeyEnter})
-	selected, ok = action.(ActionSelectAuthMethod)
-	require.True(t, ok)
-	require.False(t, selected.UseOAuth)
+	// The old Vim keys no longer change the selected card.
+	for _, r := range []rune{'h', 'l'} {
+		m := newTestAuthMethod()
+		m.HandleMsg(tea.KeyPressMsg{Code: r, Text: string(r)})
+		action := m.HandleMsg(tea.KeyPressMsg{Code: tea.KeyEnter})
+		selected, ok := action.(ActionSelectAuthMethod)
+		require.True(t, ok)
+		require.True(t, selected.UseOAuth, "%c should leave OAuth selected", r)
+	}
 }
 
 func TestAuthMethodMouseClickFocusesCard(t *testing.T) {

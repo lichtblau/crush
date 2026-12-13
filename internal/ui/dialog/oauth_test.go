@@ -83,7 +83,7 @@ func TestOAuthBusyStatesShowTitleAndHelp(t *testing.T) {
 		out := strings.Join(drawFits(t, m, w, 30), "\n")
 		require.Contains(t, out, "Grok")
 		require.Contains(t, out, "Initializing...")
-		require.Contains(t, out, "esc "+escLabel(m.ShortHelp()))
+		require.Contains(t, out, "C-g "+escLabel(m.ShortHelp()))
 		require.Equal(t, cancelKey.Help().Desc, escLabel(m.ShortHelp()))
 
 		m.State = OAuthStateSaving
@@ -104,7 +104,7 @@ func TestOAuthHelpKeepsEscWhenNarrow(t *testing.T) {
 			m.HandleMsg(ActionInitiateOAuth{UserCode: userCode, VerificationURL: "https://example.com/device"})
 			require.Equal(t, cancelKey.Help().Desc, escLabel(m.ShortHelp()), "codeEntry=%v userCode=%q", codeEntry, userCode)
 			out := strings.Join(drawFits(t, m, 40, 30), "\n")
-			require.Contains(t, out, "esc "+cancelKey.Help().Desc, "codeEntry=%v userCode=%q", codeEntry, userCode)
+			require.Contains(t, out, "C-g "+cancelKey.Help().Desc, "codeEntry=%v userCode=%q", codeEntry, userCode)
 		}
 	}
 }
@@ -209,9 +209,9 @@ func TestOAuthShrinksToShortScreen(t *testing.T) {
 			out := strings.Join(drawFits(t, device, w, h), "\n")
 			require.Contains(t, out, "ABCD-EFGH", "%dx%d", w, h)
 			// The way out always stays; the main action too where both fit.
-			require.Contains(t, out, "esc cancel", "%dx%d", w, h)
+			require.Contains(t, out, "C-g cancel", "%dx%d", w, h)
 			if w >= 40 {
-				require.Contains(t, out, "enter copy & open", "%dx%d", w, h)
+				require.Contains(t, out, "RET copy & open", "%dx%d", w, h)
 			}
 
 			paste := newTestOAuth(true)
@@ -219,9 +219,9 @@ func TestOAuthShrinksToShortScreen(t *testing.T) {
 			paste.HandleMsg(tea.KeyPressMsg{Code: tea.KeyTab})
 			scr := uv.NewScreenBuffer(w, h)
 			lines := drawFits(t, paste, w, h)
-			require.Contains(t, strings.Join(lines, "\n"), "esc back", "%dx%d", w, h)
+			require.Contains(t, strings.Join(lines, "\n"), "C-g back", "%dx%d", w, h)
 			if w >= 40 {
-				require.Contains(t, strings.Join(lines, "\n"), "enter submit code", "%dx%d", w, h)
+				require.Contains(t, strings.Join(lines, "\n"), "RET submit code", "%dx%d", w, h)
 			}
 			if cur := paste.Draw(scr, scr.Bounds()); cur != nil {
 				require.Contains(t, lines[cur.Y], "> ", "%dx%d", w, h)

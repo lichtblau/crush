@@ -86,13 +86,13 @@ func NewAuthMethod(
 	m.help = help.New()
 	m.help.Styles = com.Styles.DialogHelpStyles()
 
-	// Vim-style h/l work too, but stay out of the help bar.
+	// Emacs-style navigation works too, but stays out of the help bar.
 	m.keyMap.Choose = key.NewBinding(
-		key.WithKeys("left", "right", "up", "down", "tab", "shift+tab", "h", "l"),
+		key.WithKeys("left", "right", "up", "down", "tab", "shift+tab", "ctrl+b", "ctrl+f", "ctrl+p", "ctrl+n"),
 		key.WithHelp("←/→", "choose"),
 	)
 	m.keyMap.Select = key.NewBinding(
-		key.WithKeys("enter", "ctrl+y"),
+		key.WithKeys("enter"),
 		key.WithHelp("enter", "accept"),
 	)
 	m.keyMap.Close = backKey

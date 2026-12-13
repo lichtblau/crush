@@ -138,11 +138,27 @@ func TestAuthTUIEmptySubmitDoesNothing(t *testing.T) {
 }
 
 func TestAuthTUICancelStillQuits(t *testing.T) {
-	m := waitingModel(t)
+	for _, tc := range []struct {
+		name string
+		key  tea.KeyPressMsg
+	}{
+		{name: "ctrl+g", key: tea.KeyPressMsg{Code: 'g', Mod: tea.ModCtrl}},
+		{name: "esc", key: tea.KeyPressMsg{Code: tea.KeyEscape}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			m := waitingModel(t)
+			m = step(t, m, tc.key)
+			require.True(t, m.quitting)
+			require.True(t, m.canceled)
+		})
+	}
+}
 
+func TestAuthTUICtrlCDoesNotCancel(t *testing.T) {
+	m := waitingModel(t)
 	m = step(t, m, tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
-	require.True(t, m.quitting)
-	require.True(t, m.canceled)
+	require.False(t, m.quitting)
+	require.False(t, m.canceled)
 }
 
 func TestGrokFlowCompleteWithCodeWithoutBrowserFlow(t *testing.T) {

@@ -73,7 +73,7 @@ func NewAPIKeyInput(
 	m.input.Focus()
 
 	m.keyMap.Submit = key.NewBinding(
-		key.WithKeys("enter", "ctrl+y"),
+		key.WithKeys("enter"),
 		key.WithHelp("enter", "submit"),
 	)
 

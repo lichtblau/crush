@@ -86,7 +86,7 @@ func TestNotificationsShortScreenKeepsList(t *testing.T) {
 			n := NewNotifications(&common.Common{Styles: &s, Workspace: notificationsTestWorkspace{}})
 			text := strings.Join(drawFits(t, n, w, h), "\n")
 			require.Contains(t, text, "Auto", "%dx%d", w, h)
-			require.Contains(t, text, "esc exit", "%dx%d", w, h)
+			require.Contains(t, text, "C-g exit", "%dx%d", w, h)
 		}
 	}
 }

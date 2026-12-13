@@ -83,7 +83,7 @@ func TestMCPAuthHelpKeepsEscWhenNarrow(t *testing.T) {
 		m.state = st
 		require.Equal(t, cancelKey.Help().Desc, escLabel(m.ShortHelp()), "state %d", st)
 		out := strings.Join(drawFits(t, m, 40, 30), "\n")
-		require.Contains(t, out, "esc "+cancelKey.Help().Desc, "state %d", st)
+		require.Contains(t, out, "C-g "+cancelKey.Help().Desc, "state %d", st)
 	}
 }
 
@@ -108,7 +108,7 @@ func TestMCPAuthLeavesEnterToHelp(t *testing.T) {
 
 	out := strings.Join(drawFits(t, newTestMCPAuth("linear", "notion"), 100, 30), "\n")
 	require.NotContains(t, out, "Press enter")
-	require.Contains(t, out, "enter open browser")
+	require.Contains(t, out, "RET open browser")
 }
 
 // TestMCPAuthTitleShowsQueueProgress verifies the title names the server
@@ -166,9 +166,9 @@ func TestMCPAuthShrinksToShortScreen(t *testing.T) {
 			m.state = MCPAuthStateAuthenticating
 			out := strings.Join(drawFits(t, m, w, h), "\n")
 			// The way out always stays; the main action too where both fit.
-			require.Contains(t, out, "esc cancel", "%dx%d", w, h)
+			require.Contains(t, out, "C-g cancel", "%dx%d", w, h)
 			if w >= 40 {
-				require.Contains(t, out, "enter open browser", "%dx%d", w, h)
+				require.Contains(t, out, "RET open browser", "%dx%d", w, h)
 			}
 		}
 	}

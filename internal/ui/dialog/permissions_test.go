@@ -64,8 +64,8 @@ func TestPermissions_ActionKeysResolve(t *testing.T) {
 	}
 }
 
-// TestPermissions_NavigationCyclesOptions verifies that tab and arrow keys
-// cycle through the three permission options.
+// TestPermissions_NavigationCyclesOptions verifies that tab, arrows, and
+// Emacs navigation keys cycle through the three permission options.
 func TestPermissions_NavigationCyclesOptions(t *testing.T) {
 	t.Parallel()
 
@@ -83,9 +83,20 @@ func TestPermissions_NavigationCyclesOptions(t *testing.T) {
 	p.HandleMsg(tea.KeyPressMsg{Code: tea.KeyTab})
 	require.Equal(t, 0, p.selectedOption)
 
-	// Left cycles backward.
-	p.HandleMsg(keyMsg('h'))
-	require.Equal(t, 2, p.selectedOption)
+	p.HandleMsg(ctrlKey('b'))
+	require.Equal(t, 2, p.selectedOption, "ctrl+b cycles backward")
+	p.HandleMsg(ctrlKey('f'))
+	require.Equal(t, 0, p.selectedOption, "ctrl+f cycles forward")
+	p.HandleMsg(tea.KeyPressMsg{Code: tea.KeyLeft})
+	require.Equal(t, 2, p.selectedOption, "left cycles backward")
+	p.HandleMsg(tea.KeyPressMsg{Code: tea.KeyRight})
+	require.Equal(t, 0, p.selectedOption, "right cycles forward")
+
+	// The old Vim keys are not navigation keys.
+	for _, r := range "hl" {
+		p.HandleMsg(keyMsg(r))
+		require.Equal(t, 0, p.selectedOption, "%q must not move selection", r)
+	}
 }
 
 // TestPermissions_EnterConfirmsSelection verifies that enter confirms the
@@ -272,12 +283,12 @@ func TestPermissions_EscapeHelpSaysDeny(t *testing.T) {
 
 	p := newTestPermissions(t)
 	for _, b := range p.ShortHelp() {
-		if b.Help().Key == "esc" {
+		if b.Help().Key == "ctrl+g" {
 			require.Equal(t, "deny", b.Help().Desc)
 			return
 		}
 	}
-	t.Fatal("esc missing from help")
+	t.Fatal("ctrl+g missing from help")
 }
 
 // TestPermissions_NarrowHelpKeepsEsc verifies esc is listed right after
@@ -287,7 +298,7 @@ func TestPermissions_NarrowHelpKeepsEsc(t *testing.T) {
 	p := newTestPermissions(t)
 	for _, w := range []int{40, 30} {
 		text := strings.Join(drawFits(t, p, w, 30), "\n")
-		require.Containsf(t, text, "esc deny", "esc missing from the help at %d columns:\n%s", w, text)
+		require.Containsf(t, text, "C-g deny", "C-g missing from the help at %d columns:\n%s", w, text)
 	}
 }
 
@@ -378,7 +389,7 @@ func TestPermissions_ShortWindowKeepsHelp(t *testing.T) {
 		Params:   `{"title":"a","team":"b","priority":1}`,
 	})
 	out := strings.Join(drawFits(t, p, 60, 14), "\n")
-	require.Contains(t, out, "esc deny")
+	require.Contains(t, out, "C-g deny")
 	require.Contains(t, out, `"priority"`)
 }
 

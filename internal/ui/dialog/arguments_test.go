@@ -47,7 +47,7 @@ func TestArgumentsHelpShowsEsc(t *testing.T) {
 		a := newTestArguments(t, "")
 		scr := uv.NewScreenBuffer(w, 30)
 		a.Draw(scr, image.Rect(0, 0, w, 30))
-		require.Containsf(t, scr.String(), esc.Key+" "+esc.Desc, "esc hint missing at %d cols:\n%s", w, scr.String())
+		require.Containsf(t, scr.String(), "C-g "+esc.Desc, "C-g hint missing at %d cols:\n%s", w, scr.String())
 	}
 }
 

@@ -205,16 +205,16 @@ func (s *ShellItem) HandleMouseClickCmd(btn ansi.MouseButton, x, y int) (bool, t
 // HandleKeyEvent implements KeyEventHandler for copy and horizontal scrolling.
 func (s *ShellItem) HandleKeyEvent(key tea.KeyMsg) (bool, tea.Cmd) {
 	switch k := key.String(); k {
-	case "c", "y":
+	case "alt+w":
 		text := "$ " + s.command + "\n" + ansi.Strip(s.output.String())
 		return true, common.CopyToClipboard(text, "Shell output copied to clipboard")
-	case "shift+left", "H":
+	case "shift+left":
 		if s.xOffset > 0 {
 			s.xOffset = max(0, s.xOffset-shellHScrollStep)
 			s.Bump()
 			return true, nil
 		}
-	case "shift+right", "L":
+	case "shift+right":
 		s.xOffset = min(s.xOffset+shellHScrollStep, s.maxLineWidth)
 		s.Bump()
 		return true, nil

@@ -13,6 +13,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/crush/internal/session"
 	"github.com/charmbracelet/crush/internal/ui/common"
+	"github.com/charmbracelet/crush/internal/ui/keyseq"
 	"github.com/charmbracelet/crush/internal/ui/list"
 	"github.com/charmbracelet/crush/internal/ui/util"
 	uv "github.com/charmbracelet/ultraviolet"
@@ -37,11 +38,12 @@ const (
 
 // Session is a session selector dialog.
 type Session struct {
-	com      *common.Common
-	help     help.Model
-	list     *list.FilterableList
-	input    textinput.Model
-	sessions []session.Session
+	com        *common.Common
+	keyMatcher keyseq.Matcher
+	help       help.Model
+	list       *list.FilterableList
+	input      textinput.Model
+	sessions   []session.Session
 
 	sessionsMode        sessionsMode
 	bodyArea            image.Rectangle
@@ -68,7 +70,7 @@ var _ Dialog = (*Session)(nil)
 
 // NewSessions creates a new Session dialog.
 func NewSessions(com *common.Common, selectedSessionID string) (*Session, error) {
-	s := new(Session)
+	s := &Session{keyMatcher: keyseq.NewMatcher("ctrl+c")}
 	s.sessionsMode = sessionsModeNormal
 	s.com = com
 	sessions, err := com.Workspace.ListSessions(context.TODO())
@@ -100,7 +102,7 @@ func NewSessions(com *common.Common, selectedSessionID string) (*Session, error)
 	s.input.Focus()
 
 	s.keyMap.Select = key.NewBinding(
-		key.WithKeys("enter", "tab", "ctrl+y"),
+		key.WithKeys("enter"),
 		key.WithHelp("enter", "open"),
 	)
 	s.keyMap.Next = key.NewBinding(
@@ -113,12 +115,12 @@ func NewSessions(com *common.Common, selectedSessionID string) (*Session, error)
 	)
 	s.keyMap.UpDown = upDownKey("choose")
 	s.keyMap.Delete = key.NewBinding(
-		key.WithKeys("ctrl+x"),
-		key.WithHelp("ctrl+x", "delete"),
+		key.WithKeys("ctrl+c d"),
+		key.WithHelp("ctrl+c d", "delete"),
 	)
 	s.keyMap.Rename = key.NewBinding(
-		key.WithKeys("ctrl+r"),
-		key.WithHelp("ctrl+r", "rename"),
+		key.WithKeys("ctrl+c r"),
+		key.WithHelp("ctrl+c r", "rename"),
 	)
 	s.keyMap.ConfirmRename = key.NewBinding(
 		key.WithKeys("enter"),
@@ -130,7 +132,7 @@ func NewSessions(com *common.Common, selectedSessionID string) (*Session, error)
 		key.WithHelp("y", "delete"),
 	)
 	s.keyMap.CancelDelete = key.NewBinding(
-		key.WithKeys("n", "esc"),
+		key.WithKeys("n", "ctrl+g", "esc", "alt+esc"),
 		key.WithHelp("n", "cancel"),
 	)
 	s.keyMap.Close = CloseKey
@@ -147,25 +149,32 @@ func (s *Session) ID() string {
 func (s *Session) HandleMsg(msg tea.Msg) Action {
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
+		if s.sessionsMode == sessionsModeNormal {
+			if s.keyMatcher.Handle(msg) {
+				return nil
+			}
+		} else {
+			s.keyMatcher.Reset()
+		}
 		switch s.sessionsMode {
 		case sessionsModeDeleting:
 			switch {
-			case key.Matches(msg, s.keyMap.ConfirmDelete):
+			case s.keyMatcher.Matches(msg, s.keyMap.ConfirmDelete):
 				action := s.confirmDeleteSession()
 				s.list.SetItems(sessionItems(s.com.Styles, sessionsModeNormal, s.sessions...)...)
 				s.list.ScrollToSelected()
 				return action
-			case key.Matches(msg, s.keyMap.CancelDelete):
+			case s.keyMatcher.Matches(msg, s.keyMap.CancelDelete):
 				s.sessionsMode = sessionsModeNormal
 				s.list.SetItems(sessionItems(s.com.Styles, sessionsModeNormal, s.sessions...)...)
 			}
 		case sessionsModeUpdating:
 			switch {
-			case key.Matches(msg, s.keyMap.ConfirmRename):
+			case s.keyMatcher.Matches(msg, s.keyMap.ConfirmRename):
 				action := s.confirmRenameSession()
 				s.list.SetItems(sessionItems(s.com.Styles, sessionsModeNormal, s.sessions...)...)
 				return action
-			case key.Matches(msg, s.keyMap.CancelRename):
+			case s.keyMatcher.Matches(msg, s.keyMap.CancelRename):
 				s.sessionsMode = sessionsModeNormal
 				s.list.SetItems(sessionItems(s.com.Styles, sessionsModeNormal, s.sessions...)...)
 			default:
@@ -179,22 +188,22 @@ func (s *Session) HandleMsg(msg tea.Msg) Action {
 			}
 		default:
 			switch {
-			case key.Matches(msg, s.keyMap.Close):
+			case s.keyMatcher.Matches(msg, s.keyMap.Close):
 				return ActionClose{}
-			case key.Matches(msg, s.keyMap.Rename):
+			case s.keyMatcher.Matches(msg, s.keyMap.Rename):
 				// Nothing to rename when the filter matches no session.
 				if s.selectedSessionItem() == nil {
 					break
 				}
 				s.sessionsMode = sessionsModeUpdating
 				s.list.SetItems(sessionItems(s.com.Styles, sessionsModeUpdating, s.sessions...)...)
-			case key.Matches(msg, s.keyMap.Delete):
+			case s.keyMatcher.Matches(msg, s.keyMap.Delete):
 				if s.isCurrentSessionBusy() {
 					return ActionCmd{util.ReportWarn("Agent is busy, please wait...")}
 				}
 				s.sessionsMode = sessionsModeDeleting
 				s.list.SetItems(sessionItems(s.com.Styles, sessionsModeDeleting, s.sessions...)...)
-			case key.Matches(msg, s.keyMap.Previous):
+			case s.keyMatcher.Matches(msg, s.keyMap.Previous):
 				s.list.Focus()
 				if s.list.IsSelectedFirst() {
 					s.list.SelectLast()
@@ -202,7 +211,7 @@ func (s *Session) HandleMsg(msg tea.Msg) Action {
 					s.list.SelectPrev()
 				}
 				s.list.ScrollToSelected()
-			case key.Matches(msg, s.keyMap.Next):
+			case s.keyMatcher.Matches(msg, s.keyMap.Next):
 				s.list.Focus()
 				if s.list.IsSelectedLast() {
 					s.list.SelectFirst()
@@ -210,12 +219,15 @@ func (s *Session) HandleMsg(msg tea.Msg) Action {
 					s.list.SelectNext()
 				}
 				s.list.ScrollToSelected()
-			case key.Matches(msg, s.keyMap.Select):
+			case s.keyMatcher.Matches(msg, s.keyMap.Select):
 				if item := s.list.SelectedItem(); item != nil {
 					sessionItem := item.(*SessionItem)
 					return ActionSelectSession{sessionItem.Session}
 				}
 			default:
+				if s.keyMatcher.Sequence() != "" {
+					return nil
+				}
 				prevValue := s.input.Value()
 				var cmd tea.Cmd
 				s.input, cmd = s.input.Update(msg)

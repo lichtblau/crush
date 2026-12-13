@@ -49,9 +49,24 @@ func TestLabel(t *testing.T) {
 func TestLabelWithoutGlyphs(t *testing.T) {
 	setGlyphs(t, false)
 
-	require.Equal(t, "ctrl+shift+v", Label("ctrl+shift+v"))
-	require.Equal(t, "alt+enter", Label("alt+enter"))
-	require.Equal(t, "y/Y/ctrl+c", Label("y/Y/ctrl+c"))
+	tests := []struct {
+		in   string
+		want string
+	}{
+		{"ctrl+shift+v", "C-S-v"},
+		{"alt+enter", "M-RET"},
+		{"y/Y/ctrl+c", "y/Y/C-c"},
+		{"ctrl+x ctrl+c", "C-x C-c"},
+		{"ctrl+c tab", "C-c TAB"},
+		{"alt+p", "M-p"},
+		{"ctrl+r+{i}", "C-r+{i}"},
+		{"space", "SPC"},
+		{"alternative", "alternative"},
+		{"C-c M-p", "C-c M-p"},
+	}
+	for _, tt := range tests {
+		require.Equal(t, tt.want, Label(tt.in))
+	}
 }
 
 func TestLabelIsIdempotent(t *testing.T) {
@@ -112,7 +127,9 @@ func TestRelabelAll(t *testing.T) {
 	require.Empty(t, relabelAll([]key.Binding{}))
 
 	setGlyphs(t, false)
-	require.Equal(t, in, relabelAll(in), "without glyphs the bindings come back unchanged")
+	got = relabelAll(in)
+	require.Equal(t, "C-a", got[0].Help().Key)
+	require.Equal(t, "M-b", got[1].Help().Key)
 }
 
 type testKeyMap struct{}
@@ -151,9 +168,9 @@ func TestWrapWithoutGlyphs(t *testing.T) {
 	setGlyphs(t, false)
 
 	km := Wrap(testKeyMap{})
-	require.Equal(t, testKeyMap{}, km, "the keymap must come back unchanged")
-	require.Equal(t, "ctrl+p", km.ShortHelp()[0].Help().Key)
-	require.Equal(t, "ctrl+p", km.FullHelp()[0][0].Help().Key)
+	require.Equal(t, "C-p", km.ShortHelp()[0].Help().Key)
+	require.Equal(t, "C-p", km.FullHelp()[0][0].Help().Key)
+	require.Nil(t, km.FullHelp()[1])
 }
 
 type nilFullHelpKeyMap struct{ testKeyMap }

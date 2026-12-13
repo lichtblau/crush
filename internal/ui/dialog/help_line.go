@@ -12,6 +12,10 @@ import (
 	"github.com/charmbracelet/crush/internal/ui/styles"
 )
 
+func isEscBinding(kb key.Binding) bool {
+	return slices.Contains(kb.Keys(), "esc") || slices.Contains(kb.Keys(), "ctrl+g")
+}
+
 // renderDialogHelp renders km's short help as one padded line that fits contentWidth, the dialog's inner width.
 func renderDialogHelp(t *styles.Styles, h *help.Model, km help.KeyMap, contentWidth int) string {
 	textWidth := max(0, contentWidth-t.Dialog.HelpView.GetHorizontalFrameSize())
@@ -27,7 +31,7 @@ func shortHelpLine(h *help.Model, bindings []key.Binding, width int) string {
 	// When esc does not fit after the other hints, it goes first: the way
 	// out matters more than the hints before it.
 	for i, kb := range bindings {
-		if kb.Enabled() && kb.Help().Key == "esc" {
+		if kb.Enabled() && isEscBinding(kb) {
 			reordered := append([]key.Binding{kb}, slices.Delete(slices.Clone(bindings), i, i+1)...)
 			line, _ = packHelpLine(h, reordered, width)
 			break
@@ -39,7 +43,7 @@ func shortHelpLine(h *help.Model, bindings []key.Binding, width int) string {
 // packHelpLine packs bindings in order into width and reports whether an
 // esc binding is in the result (true when there is none to keep).
 func packHelpLine(h *help.Model, bindings []key.Binding, width int) (string, bool) {
-	hasEsc := slices.ContainsFunc(bindings, func(kb key.Binding) bool { return kb.Enabled() && kb.Help().Key == "esc" })
+	hasEsc := slices.ContainsFunc(bindings, func(kb key.Binding) bool { return kb.Enabled() && isEscBinding(kb) })
 	if width <= 0 {
 		return "", !hasEsc
 	}
@@ -83,6 +87,9 @@ func packHelpLine(h *help.Model, bindings []key.Binding, width int) (string, boo
 		total += w
 		segs = append(segs, seg)
 		keys = append(keys, kb.Help().Key)
+		if isEscBinding(kb) {
+			keys[len(keys)-1] = "esc"
+		}
 	}
 	return strings.Join(segs, ""), !hasEsc || slices.Contains(keys, "esc")
 }

@@ -5,12 +5,9 @@ import (
 	"testing"
 	"time"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/crush/internal/session"
 	"github.com/stretchr/testify/require"
 )
-
-var ctrlR = tea.KeyPressMsg{Code: 'r', Mod: tea.ModCtrl}
 
 // TestSessionItemCachesRender verifies a session row keeps its rendered
 // line so repeated renders at the same width are reused.
@@ -50,12 +47,12 @@ func TestSessionsHelpKeepsEsc(t *testing.T) {
 		if w == 100 {
 			require.Contains(t, text, "↑/↓ choose")
 		}
-		require.Contains(t, text, "enter open")
-		require.Contains(t, text, "esc exit")
+		require.Contains(t, text, "RET open")
+		require.Contains(t, text, "C-g exit")
 	}
 }
 
-// TestRenameIgnoredWithoutSelection verifies ctrl+r does nothing when the
+// TestRenameIgnoredWithoutSelection verifies ctrl+c r does nothing when the
 // filter matches nothing, instead of entering rename mode and making the
 // dialog vanish.
 func TestRenameIgnoredWithoutSelection(t *testing.T) {
@@ -67,7 +64,7 @@ func TestRenameIgnoredWithoutSelection(t *testing.T) {
 		for _, r := range "zzzz" {
 			d.HandleMsg(keyMsg(r))
 		}
-		d.HandleMsg(ctrlR)
+		pressCtrlCKey(t, d, 'r')
 		require.Equal(t, sessionsModeNormal, d.sessionsMode)
 		drawFits(t, d, 100, 30)
 	})
@@ -78,7 +75,7 @@ func TestRenameIgnoredWithoutSelection(t *testing.T) {
 		for _, r := range "zzzzqqq" {
 			d.HandleMsg(keyMsg(r))
 		}
-		d.HandleMsg(ctrlR)
+		pressCtrlCKey(t, d, 'r')
 		require.Equal(t, themesModeNormal, d.mode)
 		drawFits(t, d, 100, 30)
 	})

@@ -49,23 +49,23 @@ func TestHintSurfacesFollowKeyGlyphsOption(t *testing.T) {
 		{
 			name:       "on",
 			glyphs:     true,
-			header:     "⌥i",
-			onboarding: "⌥p",
-			pills:      "⌃t",
-			quit:       "⌃c",
+			header:     "⌃c i",
+			onboarding: "⌥x",
+			pills:      "⌃c t",
+			quit:       "⌃x ⌃c",
 			paste:      "⌃⇧v",
-			mode:       "⇧tab",
+			mode:       "⌃c tab",
 			gone:       []string{"ctrl", "shift", "alt"},
 		},
 		{
 			name:       "off",
 			glyphs:     false,
-			header:     "alt+i",
-			onboarding: "alt+p",
-			pills:      "ctrl+t",
-			quit:       "ctrl+c",
-			paste:      "ctrl+shift+v",
-			mode:       "shift+tab",
+			header:     "C-c i",
+			onboarding: "M-x",
+			pills:      "C-c t",
+			quit:       "C-x C-c",
+			paste:      "C-S-v",
+			mode:       "C-c TAB",
 			gone:       []string{"⌃", "⌥", "⇧"},
 		},
 	}
@@ -93,6 +93,7 @@ func TestHintSurfacesFollowKeyGlyphsOption(t *testing.T) {
 
 			t.Run("pills", func(t *testing.T) {
 				u := newTestUI()
+				u.keyMap = DefaultKeyMap()
 				u.session = &session.Session{
 					ID:    "s1",
 					Todos: []session.Todo{{Content: "a", Status: session.TodoStatusPending}},
@@ -121,6 +122,10 @@ func TestHintSurfacesFollowKeyGlyphsOption(t *testing.T) {
 			t.Run("help views", func(t *testing.T) {
 				u := newTestUI()
 				u.keyMap = DefaultKeyMap()
+				u.keyMap.Editor.PasteText = key.NewBinding(
+					key.WithKeys("ctrl+shift+v"),
+					key.WithHelp("ctrl+shift+v", "paste text"),
+				)
 				u.attachments = attachments.New(nil, attachments.Keymap{})
 				u.com.Workspace = &testWorkspace{cfg: &config.Config{}}
 
@@ -134,9 +139,10 @@ func TestHintSurfacesFollowKeyGlyphsOption(t *testing.T) {
 				full := ansi.Strip(h.View(keyhint.Wrap(u)))
 
 				require.Contains(t, short, tt.quit+" quit", "short help should follow the option")
-				require.Contains(t, short, tt.mode+" mode", "short help should follow the option")
+				require.Contains(t, short, tt.mode+" cycle mode", "short help should follow the option")
 				require.Contains(t, full, tt.quit+" quit", "full help should follow the option")
-				require.Contains(t, full, tt.paste+" paste text", "full help should follow the option")
+				normalizedFull := strings.Join(strings.Fields(full), " ")
+				require.Contains(t, normalizedFull, tt.paste+" paste text", "full help should follow the option")
 
 				// Every other hint has to agree with the ones checked above.
 				for name, view := range map[string]string{"short": short, "full": full} {

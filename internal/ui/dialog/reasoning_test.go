@@ -43,6 +43,6 @@ func TestReasoningShortTerminalKeepsBorder(t *testing.T) {
 	t.Parallel()
 	for h := 10; h >= 7; h-- {
 		text := strings.Join(drawFits(t, newTestReasoning(), 60, h), "\n")
-		require.Containsf(t, text, "esc", "help cut at 60x%d:\n%s", h, text)
+		require.Containsf(t, text, "C-g", "help cut at 60x%d:\n%s", h, text)
 	}
 }

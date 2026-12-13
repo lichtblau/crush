@@ -21,7 +21,9 @@ const TerminalID = "terminal"
 
 // TerminalHandKey moves the keyboard of a terminal the agent owns between
 // the user and the agent.
-const TerminalHandKey = "ctrl+t"
+const TerminalHandKey = "ctrl+c t"
+
+type TerminalKeyMsg string
 
 // TerminalOutputMsg signals that the embedded terminal changed and should
 // repaint.
@@ -86,14 +88,14 @@ func NewTerminalDialog(com *common.Common, session *shell.InteractiveSession, op
 		agentDriven: opts.AgentDriven,
 	}
 	t.closeKey = key.NewBinding(
-		key.WithKeys("ctrl+q"),
-		key.WithHelp("ctrl+q", "quit"),
+		key.WithKeys("ctrl+c q"),
+		key.WithHelp("ctrl+c q", "quit"),
 	)
 	// A user-owned terminal only toggles fullscreen; an agent-driven one
 	// does too, it is just read-only for typing.
 	t.fullKey = key.NewBinding(
-		key.WithKeys("ctrl+f"),
-		key.WithHelp("ctrl+f", "fullscreen"),
+		key.WithKeys("ctrl+c f"),
+		key.WithHelp("ctrl+c f", "fullscreen"),
 	)
 	// Moves the keyboard of a terminal the agent owns between the user and
 	// the agent. The user's own terminals keep the key for their programs:
@@ -160,17 +162,20 @@ func (t *TerminalDialog) SetAgentDriven(agentDriven bool) {
 // HandleMsg implements [Dialog].
 func (t *TerminalDialog) HandleMsg(msg tea.Msg) Action {
 	switch msg := msg.(type) {
-	case tea.KeyPressMsg:
-		if key.Matches(msg, t.closeKey) {
+	case TerminalKeyMsg:
+		switch string(msg) {
+		case "ctrl+c q":
 			t.terminated = true
 			return ActionTerminalKill{}
-		}
-		if key.Matches(msg, t.fullKey) {
+		case "ctrl+c f":
 			return ActionTerminalFullscreen{}
+		case TerminalHandKey:
+			if _, ok := t.HandKey(); ok {
+				return ActionTerminalHandover{ToAgent: !t.agentDriven}
+			}
 		}
-		if hand, ok := t.HandKey(); ok && key.Matches(msg, hand) {
-			return ActionTerminalHandover{ToAgent: !t.agentDriven}
-		}
+		return nil
+	case tea.KeyPressMsg:
 		// Agent-driven sessions are read-only for the user: their keys must
 		// not reach a command the agent is driving. The agent's write tool
 		// bypasses the dialog entirely.

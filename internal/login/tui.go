@@ -47,8 +47,8 @@ func defaultAuthKeybinds() authKeyMap {
 			key.WithHelp("enter", "continue"),
 		),
 		Cancel: key.NewBinding(
-			key.WithKeys("ctrl+c", "esc"),
-			key.WithHelp("ctrl+c", "cancel"),
+			key.WithKeys("ctrl+g", "esc", "alt+esc"),
+			key.WithHelp("ctrl+g", "cancel"),
 		),
 		Submit: key.NewBinding(
 			key.WithKeys("enter"),

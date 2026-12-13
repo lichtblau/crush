@@ -64,6 +64,7 @@ import (
 	"github.com/charmbracelet/crush/internal/ui/dialog"
 	fimage "github.com/charmbracelet/crush/internal/ui/image"
 	"github.com/charmbracelet/crush/internal/ui/keyhint"
+	"github.com/charmbracelet/crush/internal/ui/keyseq"
 	"github.com/charmbracelet/crush/internal/ui/logo"
 	"github.com/charmbracelet/crush/internal/ui/notification"
 	"github.com/charmbracelet/crush/internal/ui/styles"
@@ -362,8 +363,10 @@ type UI struct {
 	// when this client switches.
 	modeAdopted bool
 
-	keyMap KeyMap
-	keyenh tea.KeyboardEnhancementsMsg
+	keyMap            KeyMap
+	keyMatcher        keyseq.Matcher
+	terminalKeyPrefix bool
+	keyenh            tea.KeyboardEnhancementsMsg
 
 	dialog *dialog.Overlay
 	status *Status
@@ -714,15 +717,24 @@ func New(com *common.Common, initialSessionID string, continueLast bool) *UI {
 	ta.DynamicHeight = true
 	ta.MinHeight = TextareaMinHeight
 	ta.MaxHeight = TextareaMaxHeight
-	// Keep "ctrl+a" for line-start (the textarea default); bind select-all
-	// to "ctrl+shift+a" instead (line-start is also available via "home").
-	ta.KeyMap.LineStart = key.NewBinding(
-		key.WithKeys("home", "ctrl+a"),
-		key.WithHelp("home", "line start"),
+	ta.KeyMap.SelectAll = key.NewBinding()
+	ta.KeyMap.DeleteCharacterBackward = key.NewBinding(
+		key.WithKeys("backspace"),
+		key.WithHelp("backspace", "delete character backward"),
 	)
-	ta.KeyMap.SelectAll = key.NewBinding(
-		key.WithKeys("ctrl+shift+a"),
-		key.WithHelp("ctrl+shift+a", "select all"),
+	ta.KeyMap.DeleteWordBackward = key.NewBinding(
+		key.WithKeys("alt+backspace", "ctrl+backspace"),
+		key.WithHelp("alt+backspace", "delete word backward"),
+	)
+	ta.KeyMap.DeleteBeforeCursor = key.NewBinding()
+	ta.KeyMap.Paste = key.NewBinding()
+	ta.KeyMap.PageUp = key.NewBinding(
+		key.WithKeys("pgup", "alt+v"),
+		key.WithHelp("alt+v", "page up"),
+	)
+	ta.KeyMap.PageDown = key.NewBinding(
+		key.WithKeys("pgdown", "ctrl+v"),
+		key.WithHelp("ctrl+v", "page down"),
 	)
 	// Copying is handled by crush's keymap (Editor.CopySelection) so it can
 	// use crush's clipboard backend and user feedback; disable the
@@ -745,9 +757,8 @@ func New(com *common.Common, initialSessionID string, continueLast bool) *UI {
 	attachments := attachments.New(
 		attachments.NewRenderer(com.Styles.Attachments),
 		attachments.Keymap{
-			DeleteMode: keyMap.Editor.AttachmentDeleteMode,
-			DeleteAll:  keyMap.Editor.DeleteAllAttachments,
-			Escape:     keyMap.Editor.Escape,
+			DeleteAll: keyMap.Editor.DeleteAllAttachments,
+			Escape:    keyMap.Editor.Escape,
 		},
 	)
 
@@ -1657,7 +1668,6 @@ func (m *UI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			menu.SetKeyPositions(msg.SupportsKeyDisambiguation())
 		}
 		if msg.SupportsKeyDisambiguation() {
-			m.keyMap.Models.SetHelp("ctrl+m", "models")
 			m.keyMap.Editor.Newline.SetHelp("shift+enter", "newline")
 		}
 	case copyChatHighlightMsg:
@@ -3859,73 +3869,73 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 
 	handleGlobalKeys := func(msg tea.KeyPressMsg) bool {
 		switch {
-		case key.Matches(msg, m.keyMap.Help):
+		case m.keyMatcher.Matches(msg, m.keyMap.Help):
 			m.status.ToggleHelp()
 			m.updateLayoutAndSize()
 			return true
-		case key.Matches(msg, m.keyMap.Commands):
+		case m.keyMatcher.Matches(msg, m.keyMap.Commands):
 			if cmd := m.openCommandsDialog(); cmd != nil {
 				cmds = append(cmds, cmd)
 			}
 			return true
-		case key.Matches(msg, m.keyMap.Models):
+		case m.keyMatcher.Matches(msg, m.keyMap.Models):
 			if cmd := m.openModelsDialog(); cmd != nil {
 				cmds = append(cmds, cmd)
 			}
 			return true
-		case key.Matches(msg, m.keyMap.Sessions):
+		case m.keyMatcher.Matches(msg, m.keyMap.Sessions):
 			if cmd := m.openSessionsDialog(); cmd != nil {
 				cmds = append(cmds, cmd)
 			}
 			return true
-		case key.Matches(msg, m.keyMap.Chat.Details) && m.isCompact:
+		case m.keyMatcher.Matches(msg, m.keyMap.Chat.Details) && m.isCompact:
 			m.detailsOpen = !m.detailsOpen
 			m.updateLayoutAndSize()
 			return true
-		case key.Matches(msg, m.keyMap.Chat.CycleConversationDetails):
+		case m.keyMatcher.Matches(msg, m.keyMap.Chat.CycleConversationDetails):
 			if m.state == uiChat && m.hasSession() {
 				m.chat.CycleConversationDetails()
 				return true
 			}
-		case key.Matches(msg, m.keyMap.Chat.ToggleSidebar):
+		case m.keyMatcher.Matches(msg, m.keyMap.Chat.ToggleSidebar):
 			if m.canToggleSidebar() {
 				cmds = append(cmds, m.toggleCompactMode())
 				return true
 			}
-		case key.Matches(msg, m.keyMap.Chat.EndFollow):
+		case m.keyMatcher.Matches(msg, m.keyMap.Chat.EndFollow) && m.focus != uiFocusEditor:
 			if m.state == uiChat && m.hasSession() {
 				m.chat.ScrollToBottomAndSelectLast()
 				return true
 			}
-		case key.Matches(msg, m.keyMap.Chat.TogglePills):
+		case m.keyMatcher.Matches(msg, m.keyMap.Chat.TogglePills):
 			if m.state == uiChat && m.hasSession() {
 				if cmd := m.togglePillsExpanded(); cmd != nil {
 					cmds = append(cmds, cmd)
 				}
 				return true
 			}
-		case key.Matches(msg, m.keyMap.Chat.PillLeft):
+		case m.keyMatcher.Matches(msg, m.keyMap.Chat.PillLeft):
 			if m.state == uiChat && m.hasSession() && m.pillsExpanded && m.focus != uiFocusEditor {
 				if cmd := m.switchPillSection(-1); cmd != nil {
 					cmds = append(cmds, cmd)
 				}
 				return true
 			}
-		case key.Matches(msg, m.keyMap.Chat.PillRight):
+		case m.keyMatcher.Matches(msg, m.keyMap.Chat.PillRight):
 			if m.state == uiChat && m.hasSession() && m.pillsExpanded && m.focus != uiFocusEditor {
 				if cmd := m.switchPillSection(1); cmd != nil {
 					cmds = append(cmds, cmd)
 				}
 				return true
 			}
-		case key.Matches(msg, m.keyMap.Suspend):
+		case m.keyMatcher.Matches(msg, m.keyMap.Suspend):
 			if m.isAgentBusy() {
 				cmds = append(cmds, util.ReportWarn("Agent is busy, please wait..."))
 				return true
 			}
 			cmds = append(cmds, tea.Suspend)
 			return true
-		case key.Matches(msg, m.keyMap.ToggleYolo):
+		case m.keyMatcher.Matches(msg, m.keyMap.ToggleYolo):
 			if m.mode == uiInputModePlan {
 				// YOLO has no meaning while planning; activating it
 				// switches straight to YOLO coding.
@@ -3940,57 +3950,82 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 				cmds = append(cmds, util.ReportInfo("Yolo mode disabled"))
 			}
 			return true
-		case key.Matches(msg, m.keyMap.ModeMenu) && m.modeMenuAvailable():
+		case m.keyMatcher.Matches(msg, m.keyMap.ModeMenu) && m.modeMenuAvailable():
 			m.openModeMenu(false)
 			return true
 		}
 		return false
 	}
 
-	// The interactive terminal joins the focus ring as an exception to
-	// normal dialog routing. While it holds focus it takes every key
-	// (ctrl+c must reach the child process, so this runs before the quit
-	// check); while docked and unfocused only tab, its quit key, and
-	// fullscreen (away from the editor, where alt+a attaches files) are
-	// intercepted, so the editor and chat keep working around it.
-	if terminal := m.frontTerminal(); terminal != nil {
-		quit, fullscreen := terminal.Keys()
-		switch {
-		case key.Matches(msg, m.keyMap.Tab):
-			return m.cycleTerminalFocus()
-		case key.Matches(msg, quit):
-			return m.handleDialogMsg(msg)
-		case key.Matches(msg, fullscreen) && m.focus != uiFocusEditor:
-			return m.handleDialogMsg(msg)
-		case m.focus == uiFocusTerminal:
+	terminal := m.frontTerminal()
+	if terminal == nil || m.focus != uiFocusTerminal {
+		m.terminalKeyPrefix = false
+	} else {
+		if m.terminalKeyPrefix {
+			m.terminalKeyPrefix = false
+			if msg.String() == "ctrl+g" {
+				return nil
+			}
+			sequence := "ctrl+c " + msg.String()
+			quit, fullscreen := terminal.Keys()
+			switch {
+			case sequence == "ctrl+c ctrl+c":
+				return m.handleDialogMsg(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
+			case sequence == "ctrl+c o":
+				return m.cycleTerminalFocus()
+			case slices.Contains(quit.Keys(), sequence), slices.Contains(fullscreen.Keys(), sequence):
+				return m.handleDialogMsg(dialog.TerminalKeyMsg(sequence))
+			default:
+				if hand, ok := terminal.HandKey(); ok && slices.Contains(hand.Keys(), sequence) {
+					return m.handleDialogMsg(dialog.TerminalKeyMsg(sequence))
+				}
+				return nil
+			}
+		} else {
+			m.keyMatcher.Reset()
+			if msg.String() == "ctrl+c" {
+				m.terminalKeyPrefix = true
+				return nil
+			}
 			return m.handleDialogMsg(msg)
 		}
 	}
 
-	if key.Matches(msg, m.keyMap.Quit) {
+	if m.frontModeMenu() == nil && m.dialog.HasDialogs() && m.frontTerminal() == nil {
+		m.keyMatcher.Reset()
+		return m.handleDialogMsg(msg)
+	}
+	if m.keyMatcher.Pending() != "" && msg.String() == "ctrl+g" {
+		m.changeAttachments(func() bool { m.attachments.CancelDelete(); return true })
+	}
+	if m.keyMatcher.Handle(msg) {
+		return nil
+	}
+
+	if m.keyMatcher.Matches(msg, m.keyMap.Quit) {
 		return m.quit()
 	}
 
 	if m.handleModeMenuKey(msg) {
 		return tea.Batch(cmds...)
 	}
-
-	// Route all messages to dialog if one is open. A terminal the user has
-	// tabbed away from no longer swallows keys; its own shortcuts were
-	// handled above and everything else belongs to the focused view.
 	if m.dialog.HasDialogs() && m.frontTerminal() == nil {
-		return m.handleDialogMsg(msg)
+		if m.keyMatcher.Sequence() == "" {
+			return m.handleDialogMsg(msg)
+		}
+		return nil
 	}
 
-	// Tab always toggles focus between editor and chat, even when
-	// an inline editor is active. This lets users collapse the
-	// question form to view chat.
-	if m.activeInline != nil && key.Matches(msg, m.keyMap.Tab) {
+	if m.activeInline != nil && m.keyMatcher.Matches(msg, m.keyMap.Tab) {
 		if m.focus == uiFocusEditor {
 			m.focusActiveInline(uiFocusMain)
 		} else {
 			m.focusActiveInline(uiFocusEditor)
 		}
+		return tea.Batch(cmds...)
+	}
+
+	if m.activeInline != nil && m.keyMatcher.Sequence() != "" {
 		return tea.Batch(cmds...)
 	}
 
@@ -4019,8 +4054,22 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 		return tea.Batch(cmds...)
 	}
 
-	// Handle cancel key when agent is busy.
-	if key.Matches(msg, m.keyMap.Chat.Cancel) {
+	if m.keyMatcher.Matches(msg, m.keyMap.Chat.Cancel) {
+		if m.focus == uiFocusEditor && m.completionsOpen {
+			m.closeCompletions()
+			return tea.Batch(cmds...)
+		}
+		if m.focus == uiFocusEditor && m.changeAttachments(func() bool { return m.attachments.Update(msg) }) {
+			return tea.Batch(cmds...)
+		}
+		if m.focus == uiFocusEditor && m.textarea.HasSelection() {
+			m.textarea.ClearSelection()
+			return tea.Batch(cmds...)
+		}
+		if m.focus != uiFocusEditor && m.chat.HasHighlight() {
+			m.chat.ClearMouse()
+			return tea.Batch(cmds...)
+		}
 		if m.isAgentBusy() {
 			if cmd := m.cancelAgent(); cmd != nil {
 				cmds = append(cmds, cmd)
@@ -4033,13 +4082,20 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 	case uiOnboarding:
 		return tea.Batch(cmds...)
 	case uiInitialize:
-		cmds = append(cmds, m.updateInitializeView(msg)...)
+		if m.keyMatcher.Sequence() == "" {
+			cmds = append(cmds, m.updateInitializeView(msg)...)
+		}
 		return tea.Batch(cmds...)
 	case uiChat, uiLanding:
 		switch m.focus {
 		case uiFocusEditor:
+			if m.keyMatcher.Matches(msg, m.keyMap.Editor.AttachmentDeleteMode) {
+				m.changeAttachments(func() bool { m.attachments.StartDelete(); return true })
+				return tea.Batch(cmds...)
+			}
+
 			// Handle completions if open.
-			if m.completionsOpen {
+			if m.completionsOpen && m.keyMatcher.Sequence() == "" {
 				if msg, ok := m.completions.Update(msg); ok {
 					switch msg := msg.(type) {
 					case completions.SelectionMsg[completions.FileCompletionValue]:
@@ -4059,18 +4115,16 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 				}
 			}
 
-			if m.changeAttachments(func() bool { return m.attachments.Update(msg) }) {
+			if m.keyMatcher.Sequence() == "" && m.changeAttachments(func() bool { return m.attachments.Update(msg) }) {
 				return tea.Batch(cmds...)
 			}
 
 			switch {
-			case key.Matches(msg, m.keyMap.Editor.QuitEmpty) && m.textarea.Value() == "" && len(m.attachments.List()) == 0 && !m.bangMode:
-				return m.quit()
-			case key.Matches(msg, m.keyMap.ShiftTab):
+			case m.keyMatcher.Matches(msg, m.keyMap.ShiftTab):
 				if cmd := m.toggleInputMode(); cmd != nil {
 					cmds = append(cmds, cmd)
 				}
-			case key.Matches(msg, m.keyMap.Editor.AddImage):
+			case m.keyMatcher.Matches(msg, m.keyMap.Editor.AddImage):
 				if !m.currentModelSupportsImages() {
 					break
 				}
@@ -4078,15 +4132,15 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 					cmds = append(cmds, cmd)
 				}
 
-			case key.Matches(msg, m.keyMap.Editor.PasteImage):
+			case m.keyMatcher.Matches(msg, m.keyMap.Editor.PasteImage):
 				if !m.currentModelSupportsImages() {
 					break
 				}
 				cmds = append(cmds, m.pasteImageFromClipboard)
-			case key.Matches(msg, m.keyMap.Editor.PasteText):
+			case m.keyMatcher.Matches(msg, m.keyMap.Editor.PasteText):
 				cmds = append(cmds, m.pasteTextFromClipboard)
 
-			case key.Matches(msg, m.keyMap.Editor.SendMessage):
+			case m.keyMatcher.Matches(msg, m.keyMap.Editor.SendMessage):
 				if m.modeSwitching {
 					cmds = append(cmds, util.ReportInfo("Switching input mode, one moment..."))
 					break
@@ -4144,7 +4198,7 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 				m.historyReset()
 
 				return tea.Batch(m.sendMessage(value, attachments...), m.loadPromptHistory())
-			case key.Matches(msg, m.keyMap.Chat.NewSession):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.NewSession):
 				if !m.hasSession() {
 					break
 				}
@@ -4155,14 +4209,18 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 				if cmd := m.newSession(); cmd != nil {
 					cmds = append(cmds, cmd)
 				}
-			case key.Matches(msg, m.keyMap.Tab):
+			case m.keyMatcher.Matches(msg, m.keyMap.Tab):
+				if m.activeTerminal != nil {
+					cmds = append(cmds, m.cycleTerminalFocus())
+					break
+				}
 				if m.state != uiLanding {
 					m.setState(m.state, uiFocusMain)
 					m.textarea.Blur()
 					m.chat.Focus()
 					m.chat.SetSelected(m.chat.Len() - 1)
 				}
-			case key.Matches(msg, m.keyMap.Editor.OpenEditor):
+			case m.keyMatcher.Matches(msg, m.keyMap.Editor.OpenEditor):
 				if m.isAgentBusy() {
 					cmds = append(cmds, util.ReportWarn("Agent is working, please wait..."))
 					break
@@ -4172,12 +4230,14 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 					editorValue = "!" + editorValue
 				}
 				cmds = append(cmds, m.openEditor(editorValue))
-			case key.Matches(msg, m.keyMap.Editor.Newline):
+			case m.keyMatcher.Matches(msg, m.keyMap.Editor.Newline):
 				prevHeight := m.textarea.Height()
 				m.textarea.InsertRune('\n')
 				m.closeCompletions()
 				cmds = append(cmds, m.updateTextareaWithPrevHeight(msg, prevHeight))
-			case key.Matches(msg, m.keyMap.Editor.CopySelection):
+			case m.keyMatcher.Matches(msg, m.keyMap.Editor.SelectAll):
+				m.textarea.SelectAll()
+			case m.keyMatcher.Matches(msg, m.keyMap.Editor.CopySelection):
 				if m.textarea.HasSelection() {
 					cmds = append(cmds, common.CopyToClipboardWithCallback(
 						m.textarea.SelectedText(),
@@ -4186,7 +4246,7 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 					))
 					m.textarea.ClearSelection()
 				}
-			case key.Matches(msg, m.keyMap.Editor.CutSelection):
+			case m.keyMatcher.Matches(msg, m.keyMap.Editor.CutSelection):
 				if m.textarea.HasSelection() {
 					cmds = append(cmds, common.CopyToClipboardWithCallback(
 						m.textarea.SelectedText(),
@@ -4195,28 +4255,31 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 					))
 					m.textarea.DeleteSelection()
 				}
-			case key.Matches(msg, m.keyMap.Editor.HistoryPrev):
+			case m.keyMatcher.Matches(msg, m.keyMap.Editor.HistoryPrev):
 				cmd := m.handleHistoryUp(msg)
 				if cmd != nil {
 					cmds = append(cmds, cmd)
 				}
-			case key.Matches(msg, m.keyMap.Editor.HistoryNext):
+			case m.keyMatcher.Matches(msg, m.keyMap.Editor.HistoryNext):
 				cmd := m.handleHistoryDown(msg)
 				if cmd != nil {
 					cmds = append(cmds, cmd)
 				}
-			case key.Matches(msg, m.keyMap.Editor.Escape):
+			case m.keyMatcher.Matches(msg, m.keyMap.Editor.Escape):
 				cmd := m.handleHistoryEscape(msg)
 				if cmd != nil {
 					cmds = append(cmds, cmd)
 				}
-			case key.Matches(msg, m.keyMap.Editor.Commands) && m.textarea.Value() == "":
+			case m.keyMatcher.Matches(msg, m.keyMap.Editor.Commands) && m.textarea.Value() == "":
 				if cmd := m.openCommandsDialog(); cmd != nil {
 					cmds = append(cmds, cmd)
 				}
 			default:
 				if handleGlobalKeys(msg) {
 					// Handle global keys first before passing to textarea.
+					break
+				}
+				if m.keyMatcher.Sequence() != "" {
 					break
 				}
 
@@ -4307,21 +4370,25 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 			}
 		case uiFocusMain:
 			switch {
-			case key.Matches(msg, m.keyMap.ShiftTab):
+			case m.keyMatcher.Matches(msg, m.keyMap.ShiftTab):
 				if cmd := m.toggleInputMode(); cmd != nil {
 					cmds = append(cmds, cmd)
 				}
-			case key.Matches(msg, m.keyMap.Tab):
+			case m.keyMatcher.Matches(msg, m.keyMap.Tab):
+				if m.activeTerminal != nil {
+					cmds = append(cmds, m.cycleTerminalFocus())
+					break
+				}
 				m.focus = uiFocusEditor
 				m.sidebarScrollbarVisible = false
 				cmds = append(cmds, m.textarea.Focus())
 				m.chat.Blur()
-			case key.Matches(msg, m.keyMap.Chat.FocusSidebar):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.FocusSidebar):
 				if m.state == uiChat && !m.isCompact && m.hasSession() && m.sidebarScrollable {
 					m.focus = uiFocusSidebar
 					m.chat.Blur()
 				}
-			case key.Matches(msg, m.keyMap.Chat.NewSession):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.NewSession):
 				if !m.hasSession() {
 					break
 				}
@@ -4333,51 +4400,57 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 				if cmd := m.newSession(); cmd != nil {
 					cmds = append(cmds, cmd)
 				}
-			case key.Matches(msg, m.keyMap.Chat.Expand):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.ScrollLeft):
+				m.chat.ScrollSelectedShellHorizontal(-5)
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.ScrollRight):
+				m.chat.ScrollSelectedShellHorizontal(5)
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.Expand):
 				m.chat.ToggleExpandedSelectedItem()
-			case key.Matches(msg, m.keyMap.Chat.Up):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.Up):
 				m.markScrollOnly()
 				m.chat.ScrollBy(-1)
 				if !m.chat.SelectedItemInView() {
 					m.chat.SelectPrev()
 					m.chat.ScrollToSelected()
 				}
-			case key.Matches(msg, m.keyMap.Chat.Down):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.Down):
 				m.markScrollOnly()
 				m.chat.ScrollBy(1)
 				if !m.chat.SelectedItemInView() {
 					m.chat.SelectNext()
 					m.chat.ScrollToSelected()
 				}
-			case key.Matches(msg, m.keyMap.Chat.UpOneItem):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.UpOneItem):
 				m.chat.SelectPrev()
 				m.chat.ScrollToSelected()
-			case key.Matches(msg, m.keyMap.Chat.DownOneItem):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.DownOneItem):
 				m.chat.SelectNext()
 				m.chat.ScrollToSelected()
-			case key.Matches(msg, m.keyMap.Chat.HalfPageUp):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.HalfPageUp):
 				m.markScrollOnly()
 				m.chat.ScrollBy(-m.chat.Height() / 2)
 				m.chat.SelectFirstInView()
-			case key.Matches(msg, m.keyMap.Chat.HalfPageDown):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.HalfPageDown):
 				m.markScrollOnly()
 				m.chat.ScrollBy(m.chat.Height() / 2)
 				m.chat.SelectLastInView()
-			case key.Matches(msg, m.keyMap.Chat.PageUp):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.PageUp):
 				m.markScrollOnly()
 				m.chat.ScrollBy(-m.chat.Height())
 				m.chat.SelectFirstInView()
-			case key.Matches(msg, m.keyMap.Chat.PageDown):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.PageDown):
 				m.markScrollOnly()
 				m.chat.ScrollBy(m.chat.Height())
 				m.chat.SelectLastInView()
-			case key.Matches(msg, m.keyMap.Chat.Home):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.Home):
 				m.chat.ScrollToTop()
 				m.chat.SelectFirst()
-			case key.Matches(msg, m.keyMap.Chat.End):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.End):
 				m.chat.ScrollToBottomAndSelectLast()
 			default:
-				if ok, cmd := m.chat.HandleKeyMsg(msg); ok {
+				if m.keyMatcher.Sequence() != "" {
+					handleGlobalKeys(msg)
+				} else if ok, cmd := m.chat.HandleKeyMsg(msg); ok {
 					cmds = append(cmds, cmd)
 				} else {
 					handleGlobalKeys(msg)
@@ -4388,26 +4461,30 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 				break
 			}
 			switch {
-			case key.Matches(msg, m.keyMap.Chat.Up):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.Up):
 				m.sidebarOffset = max(0, m.sidebarOffset-4)
 				m.sidebarScrollbarSeq++
-			case key.Matches(msg, m.keyMap.Chat.Down):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.Down):
 				maxOffset := m.sidebarMaxOffsetVal
 				if m.sidebarOffset < maxOffset {
 					m.sidebarOffset = min(m.sidebarOffset+4, maxOffset)
 					m.sidebarScrollbarSeq++
 				}
-			case key.Matches(msg, m.keyMap.Chat.Home):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.Home):
 				m.sidebarOffset = 0
 				m.sidebarScrollbarSeq++
-			case key.Matches(msg, m.keyMap.Chat.End):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.End):
 				m.sidebarOffset = m.sidebarMaxOffsetVal
 				m.sidebarScrollbarSeq++
-			case key.Matches(msg, m.keyMap.Chat.FocusChat):
+			case m.keyMatcher.Matches(msg, m.keyMap.Chat.FocusChat):
 				m.focus = uiFocusMain
 				m.sidebarScrollbarVisible = false
 				m.chat.Focus()
-			case key.Matches(msg, m.keyMap.Tab):
+			case m.keyMatcher.Matches(msg, m.keyMap.Tab):
+				if m.activeTerminal != nil {
+					cmds = append(cmds, m.cycleTerminalFocus())
+					break
+				}
 				m.focus = uiFocusEditor
 				m.sidebarScrollbarVisible = false
 				cmds = append(cmds, m.textarea.Focus())
@@ -4785,9 +4862,9 @@ func (m *UI) ShortHelp() []key.Binding {
 		if m.isAgentBusy() {
 			cancelBinding := k.Chat.Cancel
 			if m.isCanceling {
-				cancelBinding.SetHelp("esc", "press again to cancel")
+				cancelBinding.SetHelp(cancelBinding.Help().Key, "press again to cancel")
 			} else if m.promptQueue.ServerQueued() {
-				cancelBinding.SetHelp("esc", "clear queue")
+				cancelBinding.SetHelp(cancelBinding.Help().Key, "clear queue")
 			}
 			binds = append(binds, cancelBinding)
 		}
@@ -4797,12 +4874,12 @@ func (m *UI) ShortHelp() []key.Binding {
 			// A docked terminal sits between the editor and the chat in the
 			// focus ring.
 			if m.activeTerminal != nil && !m.activeTerminal.fullscreen {
-				tab.SetHelp("tab", "focus terminal")
+				tab.SetHelp(tab.Help().Key, "focus terminal")
 			} else {
-				tab.SetHelp("tab", "focus chat")
+				tab.SetHelp(tab.Help().Key, "focus chat")
 			}
 		default:
-			tab.SetHelp("tab", "focus editor")
+			tab.SetHelp(tab.Help().Key, "focus editor")
 		}
 
 		binds = append(
@@ -4903,7 +4980,7 @@ func (m *UI) FullHelp() [][]key.Binding {
 	var binds [][]key.Binding
 	k := &m.keyMap
 	help := k.Help
-	help.SetHelp("ctrl+g", "less")
+	help.SetHelp(help.Help().Key, "less")
 	hasAttachments := len(m.attachments.List()) > 0
 	hasSession := m.hasSession()
 	commands := k.Commands
@@ -4918,9 +4995,9 @@ func (m *UI) FullHelp() [][]key.Binding {
 		if m.isAgentBusy() {
 			cancelBinding := k.Chat.Cancel
 			if m.isCanceling {
-				cancelBinding.SetHelp("esc", "press again to cancel")
+				cancelBinding.SetHelp(cancelBinding.Help().Key, "press again to cancel")
 			} else if m.promptQueue.ServerQueued() {
-				cancelBinding.SetHelp("esc", "clear queue")
+				cancelBinding.SetHelp(cancelBinding.Help().Key, "clear queue")
 			}
 			binds = append(binds, []key.Binding{cancelBinding})
 		}
@@ -4929,9 +5006,9 @@ func (m *UI) FullHelp() [][]key.Binding {
 		tab := k.Tab
 		switch m.focus {
 		case uiFocusEditor:
-			tab.SetHelp("tab", "focus chat")
+			tab.SetHelp(tab.Help().Key, "focus chat")
 		default:
-			tab.SetHelp("tab", "focus editor")
+			tab.SetHelp(tab.Help().Key, "focus editor")
 		}
 
 		mainBinds = append(
@@ -5077,7 +5154,7 @@ func (m *UI) inlineFocusHelp() key.Binding {
 	if collapsed, ok := m.activeInline.(dialog.CollapsibleInlineEditor); ok {
 		description = collapsed.CollapsedHelp()
 	}
-	tab.SetHelp("tab", description)
+	tab.SetHelp(tab.Help().Key, description)
 	return tab
 }
 
@@ -7069,6 +7146,8 @@ func (m *UI) focusTerminal() {
 		return
 	}
 	m.focus = uiFocusTerminal
+	m.keyMatcher.Reset()
+	m.terminalKeyPrefix = false
 	m.textarea.Blur()
 	m.chat.Blur()
 	m.sidebarScrollbarVisible = false
@@ -7139,8 +7218,8 @@ func (m *UI) setTerminalFullscreen(fullscreen bool) {
 // fullscreen bindings for hint and help display, falling back to the
 // defaults when the dialog is not reachable.
 func (m *UI) terminalHelpBindings() (quit, fullscreen key.Binding) {
-	quit = key.NewBinding(key.WithKeys("ctrl+q"), key.WithHelp("ctrl+q", "quit"))
-	fullscreen = key.NewBinding(key.WithKeys("ctrl+f"), key.WithHelp("ctrl+f", "fullscreen"))
+	quit = key.NewBinding(key.WithKeys("ctrl+c q"), key.WithHelp("ctrl+c q", "quit"))
+	fullscreen = key.NewBinding(key.WithKeys("ctrl+c f"), key.WithHelp("ctrl+c f", "fullscreen"))
 	if terminal := m.frontTerminal(); terminal != nil {
 		quit, fullscreen = terminal.Keys()
 	}
@@ -7157,8 +7236,10 @@ func (m *UI) terminalHints() []key.Binding {
 			binds = append(binds, hand)
 		}
 	}
-	tab := m.keyMap.Tab
-	tab.SetHelp("tab", "chat")
+	tab := key.NewBinding(
+		key.WithKeys("ctrl+c o"),
+		key.WithHelp("ctrl+c o", "chat"),
+	)
 	return append(binds, tab)
 }
 
@@ -7172,7 +7253,7 @@ func (m *UI) drawTerminalHints(scr uv.Screen, area uv.Rectangle) {
 
 	var parts []string
 	for _, binding := range m.terminalHints() {
-		parts = append(parts, binding.Help().Key+" "+binding.Help().Desc)
+		parts = append(parts, keyhint.Label(binding.Help().Key)+" "+binding.Help().Desc)
 	}
 	hints := strings.Join(parts, "   ")
 	row := m.com.Styles.Terminal.Hint.Render(hints)

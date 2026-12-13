@@ -110,7 +110,7 @@ func newOAuth(
 		key.WithHelp("u", "copy url"),
 	)
 	m.keyMap.Submit = key.NewBinding(
-		key.WithKeys("enter", "ctrl+y"),
+		key.WithKeys("enter"),
 	)
 	m.keyMap.FocusCode = key.NewBinding(
 		key.WithKeys("tab"),
@@ -393,7 +393,7 @@ func (m *OAuth) ShortHelp() []key.Binding {
 		if m.codeEntryActive() && m.codeInput.Focused() {
 			return []key.Binding{
 				key.NewBinding(
-					key.WithKeys("enter", "ctrl+y"),
+					key.WithKeys("enter"),
 					key.WithHelp("enter", "submit code"),
 				),
 				backKey,

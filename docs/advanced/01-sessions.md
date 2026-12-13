@@ -15,7 +15,7 @@ Joining is implicit: pointing a second client at the same working directory
 attaches it to the existing workspace. Each new invocation, however, starts
 in its own fresh session by default. To pick up the conversation another
 client already has open, use the session manager (the session picker) and
-select it. Press <kbd>ctrl+s</kbd> any time to open the session manager and
+select it. Press <kbd>C-c s</kbd> to open the session manager and
 pick up any conversation where you left off. Sessions surface two signals
 there:
 

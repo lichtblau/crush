@@ -41,7 +41,7 @@ func NewYesNo(sty *styles.Styles, req question.Question) *YesNo {
 		questionEditor: newQuestionEditor(sty),
 		Request:        req,
 		selectedNo:     true, // Default to "No" for safety.
-		keyLeftRight:   key.NewBinding(key.WithKeys("left", "right", "h", "l"), key.WithHelp("←/→", "switch")),
+		keyLeftRight:   key.NewBinding(key.WithKeys("left", "ctrl+b", "right", "ctrl+f"), key.WithHelp("←/→", "switch")),
 		keyEnter:       key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "confirm")),
 		keyYes:         key.NewBinding(key.WithKeys("y", "Y"), key.WithHelp("y", "yes")),
 		keyNo:          key.NewBinding(key.WithKeys("n", "N"), key.WithHelp("n", "no")),

@@ -497,9 +497,9 @@ func TestAgentDrivenTerminalIsReadOnly(t *testing.T) {
 	require.Equal(t, uiFocusEditor, u.focus)
 }
 
-// TestAgentDrivenTerminalCtrlFTogglesFullscreen checks that the focused
+// TestAgentDrivenTerminalPrefixTogglesFullscreen checks that the focused
 // agent-driven pane toggles fullscreen like a user-owned one.
-func TestAgentDrivenTerminalCtrlFTogglesFullscreen(t *testing.T) {
+func TestAgentDrivenTerminalPrefixTogglesFullscreen(t *testing.T) {
 	u, session := newAgentDrivenTerminalUI(t)
 	u.attachments = attachments.New(nil, attachments.Keymap{})
 	u.keyMap = DefaultKeyMap()
@@ -508,17 +508,17 @@ func TestAgentDrivenTerminalCtrlFTogglesFullscreen(t *testing.T) {
 	// opening; wait it out before pressing keys.
 	time.Sleep(1700 * time.Millisecond)
 
-	// Focus the pane, then ctrl+f toggles fullscreen on and off.
+	// Focus the pane, then C-c f toggles fullscreen on and off.
 	u.focusTerminal()
 
-	u.handleKeyPressMsg(tea.KeyPressMsg{Code: 'f', Mod: tea.ModCtrl})
+	updateKeys(u, ctrlKey('c'), letterKey('f'))
 	require.True(t, u.activeTerminal.fullscreen)
 	require.True(t, u.layout.terminal.Empty(), "fullscreen is not docked")
 	gotCols, gotRows := session.Size()
 	require.Equal(t, u.width-dialog.TerminalFrameCols, gotCols, "fullscreen width")
 	require.Equal(t, u.height-terminalFullWindowChrome, gotRows, "fullscreen height")
 
-	u.handleKeyPressMsg(tea.KeyPressMsg{Code: 'f', Mod: tea.ModCtrl})
+	updateKeys(u, ctrlKey('c'), letterKey('f'))
 	require.False(t, u.activeTerminal.fullscreen)
 	require.False(t, u.layout.terminal.Empty())
 	gotCols, gotRows = session.Size()
@@ -750,12 +750,14 @@ func TestTerminalFocusRoutesKeys(t *testing.T) {
 	u.handleKeyPressMsg(tea.KeyPressMsg{Code: 'g', Mod: tea.ModCtrl})
 	require.False(t, u.status.ShowingAll(), "focused terminal swallows ctrl+g")
 
-	// Tabbed away, the editor gets its keys back.
-	_ = u.cycleTerminalFocus()
-	_ = u.cycleTerminalFocus()
+	require.Nil(t, u.handleKeyPressMsg(ctrlKey('c')))
+	require.Nil(t, u.handleKeyPressMsg(letterKey('z')))
+	require.False(t, u.terminalKeyPrefix)
+	updateKeys(u, ctrlKey('c'), letterKey('o'))
+	updateKeys(u, ctrlKey('x'), letterKey('o'))
 	require.Equal(t, uiFocusEditor, u.focus)
-	u.handleKeyPressMsg(tea.KeyPressMsg{Code: 'g', Mod: tea.ModCtrl})
-	require.True(t, u.status.ShowingAll(), "tabbed away, ctrl+g reaches the UI again")
+	updateKeys(u, ctrlKey('h'), letterKey('m'))
+	require.True(t, u.status.ShowingAll())
 }
 
 func TestDrawTerminalHintsReplacesEditor(t *testing.T) {
@@ -847,15 +849,14 @@ func TestTerminalHandoverMovesTheKeyboard(t *testing.T) {
 	// opening; wait it out before pressing keys.
 	time.Sleep(1700 * time.Millisecond)
 
-	ctrlT := tea.KeyPressMsg{Code: 't', Mod: tea.ModCtrl}
-	u.handleKeyPressMsg(ctrlT)
+	updateKeys(u, ctrlKey('c'), letterKey('t'))
 	require.True(t, session.AgentDriven(), "ctrl+t gives the keyboard back")
 	require.Equal(t, "sess-A", session.Owner())
 	require.True(t, u.activeTerminal.agentDriven)
 	require.Equal(t, uiFocusEditor, u.focus)
 
 	u.focusTerminal()
-	u.handleKeyPressMsg(ctrlT)
+	updateKeys(u, ctrlKey('c'), letterKey('t'))
 	require.False(t, session.AgentDriven(), "ctrl+t takes the keyboard from the agent")
 	require.False(t, u.activeTerminal.agentDriven)
 	require.Equal(t, uiFocusTerminal, u.focus)

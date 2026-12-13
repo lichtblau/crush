@@ -45,7 +45,7 @@ func TestQuitHintUsesPlatformLabel(t *testing.T) {
 	q := newTestQuit()
 	scr := drawQuit(t, q)
 
-	require.Contains(t, ansi.Strip(scr.Render()), keyhint.Label("press ctrl+c twice."))
+	require.Contains(t, ansi.Strip(scr.Render()), keyhint.Label(quitHintLineTwo))
 }
 
 // The tui.key_glyphs option overrides the default, so every hint surface in
@@ -64,14 +64,14 @@ func TestHintLabelsFollowKeyGlyphsOption(t *testing.T) {
 			name:      "on",
 			glyphs:    true,
 			chords:    []string{"⌃⇧v", "⌥enter", "⇧tab"},
-			quitHint:  "press ⌃c twice.",
+			quitHint:  "repeat ⌃x ⌃c.",
 			otherForm: "ctrl+shift+v",
 		},
 		{
 			name:      "off",
 			glyphs:    false,
-			chords:    []string{"ctrl+shift+v", "alt+enter", "shift+tab"},
-			quitHint:  "press ctrl+c twice.",
+			chords:    []string{"C-S-v", "M-RET", "S-TAB"},
+			quitHint:  "repeat C-x C-c.",
 			otherForm: "⌃⇧v",
 		},
 	}

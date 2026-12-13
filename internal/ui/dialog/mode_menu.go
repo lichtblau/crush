@@ -122,8 +122,8 @@ func NewModeMenu(com *common.Common, current, def Mode, anchor image.Point, pres
 		anchor:   anchor,
 		pressed:  pressed,
 	}
-	d.keyMap.Prev = key.NewBinding(key.WithKeys("up", "k", "ctrl+p"))
-	d.keyMap.Next = key.NewBinding(key.WithKeys("down", "j", "ctrl+n"))
+	d.keyMap.Prev = key.NewBinding(key.WithKeys("up", "ctrl+p"))
+	d.keyMap.Next = key.NewBinding(key.WithKeys("down", "ctrl+n"))
 	d.keyMap.Select = key.NewBinding(
 		key.WithKeys("enter", "space", " "),
 		key.WithHelp("enter", "switch"),
@@ -178,7 +178,7 @@ func (d *ModeMenu) ShortHelp() []key.Binding {
 	if d.settingDefault {
 		return dialogHelp(
 			key.NewBinding(key.WithKeys("1"), key.WithHelp("1-4/enter", "set default")),
-			key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "cancel")),
+			key.NewBinding(key.WithKeys("ctrl+g"), key.WithHelp("ctrl+g", "cancel")),
 		)
 	}
 	// Where the terminal reports shift with every key, shift and a number

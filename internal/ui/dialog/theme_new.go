@@ -54,7 +54,7 @@ func NewThemeNew(com *common.Common, base string) *ThemeNew {
 	d.input.Focus()
 
 	d.keyMap.Confirm = key.NewBinding(
-		key.WithKeys("enter", "ctrl+y"),
+		key.WithKeys("enter"),
 		key.WithHelp("enter", "create"),
 	)
 	// Esc abandons creating the theme and the typed name.

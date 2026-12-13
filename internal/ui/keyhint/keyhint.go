@@ -47,14 +47,55 @@ func Configure(cfg *config.Config) {
 	glyphs.Store(on)
 }
 
-// Label rewrites the modifier names in a key hint for display and leaves
-// every other spelling as it is. Key matching must use the raw binding
-// instead.
+// Label rewrites a raw key hint using Emacs notation, or modifier glyphs
+// when configured. Key matching must use the raw binding instead.
 func Label(label string) string {
-	if !glyphs.Load() {
-		return label
+	if glyphs.Load() {
+		return labelWithGlyphs(label)
 	}
-	return labelWithGlyphs(label)
+	return labelWithEmacs(label)
+}
+
+var emacsKeyNames = map[string]string{
+	"enter": "RET",
+	"space": "SPC",
+	"tab":   "TAB",
+	"esc":   "ESC",
+}
+
+var emacsModifiers = map[string]string{
+	"ctrl":  "C-",
+	"alt":   "M-",
+	"meta":  "M-",
+	"shift": "S-",
+}
+
+func labelWithEmacs(label string) string {
+	var b strings.Builder
+	b.Grow(len(label))
+	for i := 0; i < len(label); {
+		if !isASCIILetter(label[i]) {
+			b.WriteByte(label[i])
+			i++
+			continue
+		}
+		start := i
+		for i < len(label) && isASCIILetter(label[i]) {
+			i++
+		}
+		word := strings.ToLower(label[start:i])
+		if modifier, ok := emacsModifiers[word]; ok && i < len(label) && label[i] == '+' {
+			b.WriteString(modifier)
+			i++
+			continue
+		}
+		if name, ok := emacsKeyNames[word]; ok {
+			b.WriteString(name)
+			continue
+		}
+		b.WriteString(label[start:i])
+	}
+	return b.String()
 }
 
 // labelWithGlyphs replaces each whole-word modifier name in label with its
@@ -107,11 +148,10 @@ func relabelBinding(b key.Binding) key.Binding {
 }
 
 // relabelAll returns copies of the bindings with display-ready help labels.
-// A nil slice stays nil so help views can skip empty groups, and with glyphs
-// off the original slice is returned.
+// A nil slice stays nil so help views can skip empty groups.
 func relabelAll(bindings []key.Binding) []key.Binding {
-	if !glyphs.Load() || bindings == nil {
-		return bindings
+	if bindings == nil {
+		return nil
 	}
 	out := make([]key.Binding, len(bindings))
 	for i, b := range bindings {
@@ -121,14 +161,11 @@ func relabelAll(bindings []key.Binding) []key.Binding {
 }
 
 // Wrap returns km with display-ready key labels, to be rendered by
-// help.Model. With glyphs off it returns km unchanged.
+// help.Model.
 //
 // Every help view must be rendered through Wrap (or Label for hand-built
 // hint lines); key matching must never go through either.
 func Wrap(km help.KeyMap) help.KeyMap {
-	if !glyphs.Load() {
-		return km
-	}
 	return wrapped{km}
 }
 

@@ -38,8 +38,10 @@ To stop the server yourself, send it `SIGTERM`:
 pkill -f 'crush server'
 ```
 
-If it's running in your terminal, `ctrl+c` does the same. Either way, it closes
-every workspace first, giving them up to 15 seconds, and then exits.
+If `crush server` is running in the foreground, press Ctrl+C in that terminal
+to stop the server. This is separate from `C-x C-c`, which quits the Crush TUI
+client. Either way of stopping the server closes every workspace first,
+giving them up to 15 seconds, and then exits.
 
 On Windows, end the process in Task Manager. That stops it right away, without
 closing the workspaces first.

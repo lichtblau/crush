@@ -435,18 +435,18 @@ func TestModelSettingsChangeWhileAgentBusy(t *testing.T) {
 	require.Equal(t, " (applies to your next message)", u.nextMessageNote())
 }
 
-func TestDefaultKeyMapHasShiftTab(t *testing.T) {
+func TestDefaultKeyMapInputModeCycle(t *testing.T) {
 	t.Parallel()
 
 	km := DefaultKeyMap()
-	require.Equal(t, []string{"shift+tab"}, km.ShiftTab.Keys())
+	require.Equal(t, []string{"ctrl+c tab"}, km.ShiftTab.Keys())
 }
 
 func TestToggleInputMode(t *testing.T) {
 	t.Parallel()
 	ui, ws := newPlanUI(t, "sess-1")
 	ui.mode = uiInputModeCode
-	// The Shift+Tab cycle: code -> plan -> YOLO -> code. Only the input-mode
+	// The C-c TAB cycle: code -> plan -> YOLO -> code. Only the input-mode
 	// changes switch agents, which is what the update count tracks.
 	for _, want := range []struct {
 		mode    uiInputMode
@@ -544,9 +544,8 @@ func TestToggleSidebarKeyBinding(t *testing.T) {
 	com := &common.Common{Workspace: ws, Styles: &sty}
 	keyMap := DefaultKeyMap()
 	att := attachments.New(nil, attachments.Keymap{
-		DeleteMode: keyMap.Editor.AttachmentDeleteMode,
-		DeleteAll:  keyMap.Editor.DeleteAllAttachments,
-		Escape:     keyMap.Editor.Escape,
+		DeleteAll: keyMap.Editor.DeleteAllAttachments,
+		Escape:    keyMap.Editor.Escape,
 	})
 	u := &UI{
 		com:         com,
@@ -563,16 +562,16 @@ func TestToggleSidebarKeyBinding(t *testing.T) {
 	}
 	u.status = NewStatus(com, u)
 
-	// Ctrl+b hides the sidebar and moves focus off it, persisting compact
+	// C-c b hides the sidebar and moves focus off it, persisting compact
 	// mode.
-	u.handleKeyPressMsg(tea.KeyPressMsg{Code: 'b', Mod: tea.ModCtrl})
+	updateKeys(u, ctrlKey('c'), letterKey('b'))
 	require.True(t, u.forceCompactMode)
 	require.True(t, u.isCompact)
 	require.Equal(t, uiFocusEditor, u.focus)
 	require.Equal(t, []bool{true}, ws.compactCalls)
 
-	// Ctrl+b again shows the sidebar.
-	u.handleKeyPressMsg(tea.KeyPressMsg{Code: 'b', Mod: tea.ModCtrl})
+	// C-c b again shows the sidebar.
+	updateKeys(u, ctrlKey('c'), letterKey('b'))
 	require.False(t, u.forceCompactMode)
 	require.False(t, u.isCompact)
 	require.Equal(t, []bool{true, false}, ws.compactCalls)
@@ -739,6 +738,7 @@ func TestPlanHandoffBlurPreservesAndRestoresInline(t *testing.T) {
 
 	u, _ := newPlanUI(t, "sess-1")
 	u.keyMap = DefaultKeyMap()
+	u.attachments = attachments.New(nil, attachments.Keymap{})
 	u.state = uiChat
 	u.handlePlanHandoff(notify.RunComplete{
 		SessionID: "sess-1",
@@ -759,7 +759,7 @@ func TestPlanHandoffBlurPreservesAndRestoresInline(t *testing.T) {
 		require.NotEqual(t, "confirm", binding.Help().Desc)
 	}
 
-	u.handleKeyPressMsg(tea.KeyPressMsg{Code: tea.KeyTab})
+	updateKeys(u, ctrlKey('x'), letterKey('o'))
 	require.Same(t, inline, u.activeInline)
 	require.Equal(t, uiFocusEditor, u.focus)
 	require.Equal(t, "confirm", u.ShortHelp()[1].Help().Desc)

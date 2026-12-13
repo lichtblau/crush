@@ -93,7 +93,7 @@ func TestQuestionFormEscInFillInKeepsBatch(t *testing.T) {
 	sc := form.questions[0].(*SingleChoice)
 	require.True(t, sc.fillIn.Focused())
 	form.HandleKey(tea.KeyPressMsg{Code: 'x', Text: "x"})
-	require.Equal(t, "back", helpFor(form.ShortHelp(), "esc"))
+	require.Equal(t, "back", helpFor(form.ShortHelp(), "ctrl+g"))
 
 	done, _ := form.HandleKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	require.False(t, done)
@@ -117,7 +117,7 @@ func TestQuestionFormEscInNoteKeepsBatch(t *testing.T) {
 	yn := form.questions[1].(*YesNo)
 	require.True(t, yn.noteEditor.Focused())
 	form.HandleKey(tea.KeyPressMsg{Code: 'h', Text: "h"})
-	require.Equal(t, "back", helpFor(form.ShortHelp(), "esc"))
+	require.Equal(t, "back", helpFor(form.ShortHelp(), "ctrl+g"))
 
 	done, _ := form.HandleKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	require.False(t, done)
@@ -131,15 +131,15 @@ func TestQuestionFormEscInNoteKeepsBatch(t *testing.T) {
 func TestInlineQuestionEscLabels(t *testing.T) {
 	t.Parallel()
 	form, _ := newTestBatchForm(t)
-	require.Equal(t, "cancel", helpFor(form.ShortHelp(), "esc"), "choice question")
+	require.Equal(t, "cancel", helpFor(form.ShortHelp(), "ctrl+g"), "choice question")
 	form.switchTab(1)
-	require.Equal(t, "cancel", helpFor(form.ShortHelp(), "esc"), "yes/no question")
+	require.Equal(t, "cancel", helpFor(form.ShortHelp(), "ctrl+g"), "yes/no question")
 	form.switchTab(2)
-	require.Equal(t, "back", helpFor(form.ShortHelp(), "esc"), "confirm tab")
+	require.Equal(t, "back", helpFor(form.ShortHelp(), "ctrl+g"), "confirm tab")
 
 	p := newTestPlanHandoff()
 	p.HandleKey(tea.KeyPressMsg{Code: 'n', Text: "n"})
-	require.Equal(t, "back", helpFor(p.ShortHelp(), "esc"), "plan feedback editor")
+	require.Equal(t, "back", helpFor(p.ShortHelp(), "ctrl+g"), "plan feedback editor")
 }
 
 // TestNewlineHintMatchesAcrossEditors verifies free-text answers and
@@ -183,14 +183,14 @@ func TestQuestionChildrenLeaveCancelToForm(t *testing.T) {
 	t.Parallel()
 	form, _ := newTestBatchForm(t)
 	sc := form.questions[0].(*SingleChoice)
-	require.Empty(t, helpFor(sc.ShortHelp(), "esc"))
+	require.Empty(t, helpFor(sc.ShortHelp(), "ctrl+g"))
 	_, handled, _ := sc.HandleKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	require.False(t, handled, "esc outside a text field is the form's")
 
 	sc.HandleKey(tea.KeyPressMsg{Code: tea.KeyUp})
 	sc.HandleKey(enterKey)
 	require.True(t, sc.fillIn.Focused())
-	require.Equal(t, "back", helpFor(sc.ShortHelp(), "esc"))
+	require.Equal(t, "back", helpFor(sc.ShortHelp(), "ctrl+g"))
 	_, handled, _ = sc.HandleKey(tea.KeyPressMsg{Code: tea.KeyEscape})
 	require.True(t, handled, "esc in the fill-in closes it")
 }
@@ -229,7 +229,7 @@ func TestQuestionFormCursorStaysInArea(t *testing.T) {
 			{ID: "q2", Type: question.TypeFreeText, Text: "Anything else?"},
 		}})
 		form.SetFocused(true)
-		form.HandleKey(tea.KeyPressMsg{Code: ']', Text: "]"})
+		form.HandleKey(tea.KeyPressMsg{Code: tea.KeyTab})
 		scr := uv.NewScreenBuffer(80, max(h, 1))
 		cur := form.Draw(scr, image.Rect(0, 0, 80, h))
 		if h == 0 {
@@ -305,19 +305,24 @@ func moveOntoFillIn(t *testing.T, f *QuestionForm) {
 	require.True(t, cl.isFillIn(), "cursor should be on the fill-in row")
 }
 
-// TestFormTabKeysSwitchTabsWhenNotEditing verifies that [ and ] keep
-// switching tabs while no text input is being edited.
+// TestFormTabKeysSwitchTabsWhenNotEditing verifies that tab and shift+tab
+// switch tabs while no text input is being edited, and brackets do not.
 func TestFormTabKeysSwitchTabsWhenNotEditing(t *testing.T) {
 	t.Parallel()
 
 	f := newTestForm(t, singleChoiceQuestion("q1"), singleChoiceQuestion("q2"))
 	require.Equal(t, 0, f.activeIdx)
 
-	f.HandleKey(printableKey(']'))
-	require.Equal(t, 1, f.activeIdx, "']' should move to the next tab")
+	f.HandleKey(tea.KeyPressMsg{Code: tea.KeyTab})
+	require.Equal(t, 1, f.activeIdx, "tab should move to the next tab")
 
-	f.HandleKey(printableKey('['))
-	require.Equal(t, 0, f.activeIdx, "'[' should move to the previous tab")
+	f.HandleKey(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
+	require.Equal(t, 0, f.activeIdx, "shift+tab should move to the previous tab")
+
+	for _, r := range "[]" {
+		f.HandleKey(printableKey(r))
+		require.Equal(t, 0, f.activeIdx, "%q is not a tab navigation key", r)
+	}
 }
 
 // TestFillInRequiresEnterToActivate verifies that moving onto the
@@ -338,9 +343,8 @@ func TestFillInRequiresEnterToActivate(t *testing.T) {
 	require.True(t, f.activeEditing())
 }
 
-// TestBracketsReachFillInWhileEditing verifies the reported bug: while
-// the fill-in is being edited, [ and ] are typed instead of switching
-// tabs, and the form stops advertising the tab bindings.
+// TestBracketsReachFillInWhileEditing verifies that brackets are inserted
+// while editing and tab navigation is suspended.
 func TestBracketsReachFillInWhileEditing(t *testing.T) {
 	t.Parallel()
 
@@ -357,9 +361,14 @@ func TestBracketsReachFillInWhileEditing(t *testing.T) {
 	require.Equal(t, 0, f.activeIdx, "brackets must not switch tabs while editing")
 	require.Equal(t, "[]", cl.fillIn.Value(), "brackets must reach the fill-in")
 
+	for _, mod := range []tea.KeyMod{0, tea.ModShift} {
+		f.HandleKey(tea.KeyPressMsg{Code: tea.KeyTab, Mod: mod})
+		require.Equal(t, 0, f.activeIdx, "tab navigation is suspended when editing")
+	}
+
 	for _, b := range f.ShortHelp() {
-		require.NotContains(t, b.Keys(), "[", "tab bindings must be unbound while editing")
-		require.NotContains(t, b.Keys(), "]", "tab bindings must be unbound while editing")
+		require.NotContains(t, b.Keys(), "tab", "tab bindings must be unbound while editing")
+		require.NotContains(t, b.Keys(), "shift+tab", "shift+tab bindings must be unbound while editing")
 	}
 }
 
@@ -380,8 +389,8 @@ func TestEnterAcceptsFillInAndRestoresTabKeys(t *testing.T) {
 	require.False(t, cl.fillIn.Focused(), "enter must leave text entry")
 	require.Equal(t, 1, f.activeIdx, "the answer should advance to the next tab")
 
-	f.HandleKey(printableKey('['))
-	require.Equal(t, 0, f.activeIdx, "'[' should switch tabs once editing stops")
+	f.HandleKey(tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift})
+	require.Equal(t, 0, f.activeIdx, "shift+tab should switch tabs once editing stops")
 }
 
 // TestEscReturnsToSelectionWithoutSubmitting verifies that escape
@@ -402,8 +411,8 @@ func TestEscReturnsToSelectionWithoutSubmitting(t *testing.T) {
 	require.False(t, cl.fillIn.Focused(), "esc must leave text entry")
 	require.Equal(t, "x", cl.fillIn.Value(), "esc must keep the typed text")
 
-	f.HandleKey(printableKey(']'))
-	require.Equal(t, 1, f.activeIdx, "']' should switch tabs once editing stops")
+	f.HandleKey(tea.KeyPressMsg{Code: tea.KeyTab})
+	require.Equal(t, 1, f.activeIdx, "tab should switch tabs once editing stops")
 }
 
 // TestMultiFillInEnterAcceptsWithoutSubmitting verifies that in a
@@ -428,9 +437,9 @@ func TestMultiFillInEnterAcceptsWithoutSubmitting(t *testing.T) {
 	require.Equal(t, "x", f.questions[0].Response().FillInText)
 }
 
-// TestFreeTextBracketsReachEditor verifies that a free-text answer
-// editor absorbs brackets while editing, and that esc returns to
-// selection so [ and ] switch tabs again.
+// TestFreeTextBracketsReachEditor verifies that a free-text answer editor
+// inserts brackets normally, and that tab navigation works again after esc
+// leaves the editor.
 func TestFreeTextBracketsReachEditor(t *testing.T) {
 	t.Parallel()
 
@@ -440,19 +449,20 @@ func TestFreeTextBracketsReachEditor(t *testing.T) {
 	require.True(t, ft.editor.Focused(), "free text should start ready for input")
 
 	f.HandleKey(printableKey('['))
-	require.Equal(t, 0, f.activeIdx, "the bracket must not switch tabs")
-	require.Equal(t, "[", ft.editor.Value(), "the bracket must reach the editor")
+	f.HandleKey(printableKey(']'))
+	require.Equal(t, 0, f.activeIdx, "brackets must not switch tabs")
+	require.Equal(t, "[]", ft.editor.Value(), "both brackets must reach the editor")
 
 	done, _ := f.HandleKey(tea.KeyPressMsg{Code: tea.KeyEsc})
 	require.False(t, done, "esc must not submit")
 	require.False(t, ft.editor.Focused(), "esc should leave text entry")
-	require.Equal(t, "[", ft.editor.Value(), "esc should keep the typed text")
+	require.Equal(t, "[]", ft.editor.Value(), "esc should keep the typed text")
 
 	f.HandleKey(enterKey)
 	require.True(t, ft.editor.Focused(), "enter should reactivate text entry")
 	require.Equal(t, 0, f.activeIdx)
 
 	f.HandleKey(tea.KeyPressMsg{Code: tea.KeyEsc})
-	f.HandleKey(printableKey(']'))
-	require.Equal(t, 1, f.activeIdx, "']' should switch tabs once editing stops")
+	f.HandleKey(tea.KeyPressMsg{Code: tea.KeyTab})
+	require.Equal(t, 1, f.activeIdx, "tab should switch tabs once editing stops")
 }

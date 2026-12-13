@@ -13,6 +13,7 @@ import (
 	"github.com/charmbracelet/crush/internal/compaction"
 	"github.com/charmbracelet/crush/internal/config"
 	"github.com/charmbracelet/crush/internal/ui/common"
+	"github.com/charmbracelet/crush/internal/ui/keyseq"
 	"github.com/charmbracelet/crush/internal/ui/list"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	uv "github.com/charmbracelet/ultraviolet"
@@ -46,8 +47,9 @@ type dockerMCPAvailabilityCheckedMsg struct {
 }
 
 type Commands struct {
-	com    *common.Common
-	keyMap struct {
+	com        *common.Common
+	keyMatcher keyseq.Matcher
+	keyMap     struct {
 		Select,
 		UpDown,
 		Next,
@@ -102,6 +104,7 @@ func NewCommands(com *common.Common, sessionID string, hasSession, hasTodos, has
 		transparent:    transparent,
 		customCommands: customCommands,
 		mcpPrompts:     mcpPrompts,
+		keyMatcher:     keyseq.NewMatcher("ctrl+c", "ctrl+x", "ctrl+h"),
 	}
 
 	help := help.New()
@@ -120,12 +123,12 @@ func NewCommands(com *common.Common, sessionID string, hasSession, hasTodos, has
 	c.input.Focus()
 
 	c.keyMap.Select = key.NewBinding(
-		key.WithKeys("enter", "ctrl+y"),
+		key.WithKeys("enter"),
 		key.WithHelp("enter", "confirm"),
 	)
 	c.keyMap.UpDown = upDownKey("choose")
 	c.keyMap.Next = key.NewBinding(
-		key.WithKeys("down"),
+		key.WithKeys("down", "ctrl+n"),
 		key.WithHelp("↓", "next item"),
 	)
 	c.keyMap.Previous = key.NewBinding(
@@ -180,10 +183,13 @@ func (c *Commands) HandleMsg(msg tea.Msg) Action {
 			return ActionCmd{Cmd: cmd}
 		}
 	case tea.KeyPressMsg:
+		if c.keyMatcher.Handle(msg) {
+			return nil
+		}
 		switch {
-		case key.Matches(msg, c.keyMap.Close):
+		case c.keyMatcher.Matches(msg, c.keyMap.Close):
 			return ActionClose{}
-		case key.Matches(msg, c.keyMap.Previous):
+		case c.keyMatcher.Matches(msg, c.keyMap.Previous):
 			c.list.Focus()
 			if c.list.IsSelectedFirst() {
 				c.list.SelectLast()
@@ -191,7 +197,7 @@ func (c *Commands) HandleMsg(msg tea.Msg) Action {
 				c.list.SelectPrev()
 			}
 			c.list.ScrollToSelected()
-		case key.Matches(msg, c.keyMap.Next):
+		case c.keyMatcher.Matches(msg, c.keyMap.Next):
 			c.list.Focus()
 			if c.list.IsSelectedLast() {
 				c.list.SelectFirst()
@@ -199,26 +205,31 @@ func (c *Commands) HandleMsg(msg tea.Msg) Action {
 				c.list.SelectNext()
 			}
 			c.list.ScrollToSelected()
-		case key.Matches(msg, c.keyMap.Select):
+		case c.keyMatcher.Matches(msg, c.keyMap.Select):
 			if selectedItem := c.list.SelectedItem(); selectedItem != nil {
 				if item, ok := selectedItem.(*CommandItem); ok && item != nil {
 					return item.Action()
 				}
 			}
-		case key.Matches(msg, c.keyMap.Tab):
+		case c.keyMatcher.Matches(msg, c.keyMap.Tab):
 			c.selected = c.nextCommandType()
 			c.setCommandItems(c.selected)
-		case key.Matches(msg, c.keyMap.ShiftTab):
+		case c.keyMatcher.Matches(msg, c.keyMap.ShiftTab):
 			c.selected = c.previousCommandType()
 			c.setCommandItems(c.selected)
 		default:
 			var cmd tea.Cmd
 			for _, item := range c.list.FilteredItems() {
 				if item, ok := item.(*CommandItem); ok && item != nil {
-					if msg.String() == item.Shortcut() {
+					shortcut := item.Shortcut()
+					if c.keyMatcher.Sequence() != "" && shortcut == c.keyMatcher.Sequence() ||
+						c.keyMatcher.Sequence() == "" && msg.String() == shortcut {
 						return item.Action()
 					}
 				}
+			}
+			if c.keyMatcher.Sequence() != "" {
+				return nil
 			}
 			prevValue := c.input.Value()
 			c.input, cmd = c.input.Update(msg)
@@ -453,9 +464,9 @@ func (c *Commands) rebuildCommandItems() {
 // defaultCommands returns the list of default system commands.
 func (c *Commands) defaultCommands() []*CommandItem {
 	commands := []*CommandItem{
-		NewCommandItem(c.com.Styles, "new_session", "New Session", "alt+n", ActionNewSession{}).WithAliases("clear"),
-		NewCommandItem(c.com.Styles, "switch_session", "Sessions", "ctrl+s", ActionOpenDialog{SessionsID}),
-		NewCommandItem(c.com.Styles, "switch_model", "Switch Model", "ctrl+l", ActionOpenDialog{ModelsID}),
+		NewCommandItem(c.com.Styles, "new_session", "New Session", "ctrl+c n", ActionNewSession{}).WithAliases("clear"),
+		NewCommandItem(c.com.Styles, "switch_session", "Sessions", "ctrl+c s", ActionOpenDialog{SessionsID}),
+		NewCommandItem(c.com.Styles, "switch_model", "Switch Model", "ctrl+c m", ActionOpenDialog{ModelsID}),
 	}
 
 	// Only show compact command if there's an active session
@@ -534,14 +545,14 @@ func (c *Commands) defaultCommands() []*CommandItem {
 	}
 	// Only show toggle compact mode command if window width is larger than compact breakpoint (120)
 	if c.windowWidth >= sidebarCompactModeBreakpoint && c.hasSession {
-		commands = append(commands, NewCommandItem(c.com.Styles, "toggle_sidebar", "Toggle Sidebar", "ctrl+b", ActionToggleCompactMode{}))
+		commands = append(commands, NewCommandItem(c.com.Styles, "toggle_sidebar", "Toggle Sidebar", "ctrl+c b", ActionToggleCompactMode{}))
 	}
 	if c.hasSession {
 		cfgPrime := c.com.Config()
 		agentCfg := cfgPrime.Agents[config.AgentCoder]
 		model := cfgPrime.GetModelByType(agentCfg.Model)
 		if model != nil && model.Capabilities.Vision {
-			commands = append(commands, NewCommandItem(c.com.Styles, "file_picker", "Open File Picker", "alt+a", ActionOpenDialog{
+			commands = append(commands, NewCommandItem(c.com.Styles, "file_picker", "Open File Picker", "ctrl+c a", ActionOpenDialog{
 				DialogID: FilePickerID,
 			}))
 		}
@@ -553,7 +564,7 @@ func (c *Commands) defaultCommands() []*CommandItem {
 	// because os.Getenv does IO is breaks the TEA paradigm and is generally an
 	// antipattern.
 	if os.Getenv("EDITOR") != "" {
-		commands = append(commands, NewCommandItem(c.com.Styles, "open_external_editor", "Open External Editor", "ctrl+o", ActionExternalEditor{}))
+		commands = append(commands, NewCommandItem(c.com.Styles, "open_external_editor", "Open External Editor", "ctrl+c e", ActionExternalEditor{}))
 	}
 
 	// Add Docker MCP command if available and not already enabled.
@@ -590,7 +601,7 @@ func (c *Commands) defaultCommands() []*CommandItem {
 		default:
 			label = "Toggle To-Dos"
 		}
-		commands = append(commands, NewCommandItem(c.com.Styles, "toggle_pills", label, "ctrl+t", ActionTogglePills{}))
+		commands = append(commands, NewCommandItem(c.com.Styles, "toggle_pills", label, "ctrl+c t", ActionTogglePills{}))
 	}
 
 	commands = append(commands, NewCommandItem(c.com.Styles, "terminals", "Terminals", "", ActionOpenDialog{DialogID: TerminalsID}))
@@ -601,10 +612,10 @@ func (c *Commands) defaultCommands() []*CommandItem {
 
 	commands = append(
 		commands,
-		NewCommandItem(c.com.Styles, "switch_mode", "Switch Mode", "alt+m", ActionOpenDialog{DialogID: ModeMenuID}),
-		NewCommandItem(c.com.Styles, "toggle_yolo", "Toggle Yolo Mode", "ctrl+y", ActionToggleYoloMode{}),
+		NewCommandItem(c.com.Styles, "switch_mode", "Switch Mode", "ctrl+c p", ActionOpenDialog{DialogID: ModeMenuID}),
+		NewCommandItem(c.com.Styles, "toggle_yolo", "Toggle Yolo Mode", "ctrl+c y", ActionToggleYoloMode{}),
 		NewCommandItem(c.com.Styles, "toggle_sysadmin", "Toggle Sysadmin Mode", "", ActionToggleSysadminMode{}),
-		NewCommandItem(c.com.Styles, "toggle_help", "Toggle Help", "ctrl+g", ActionToggleHelp{}),
+		NewCommandItem(c.com.Styles, "toggle_help", "Toggle Help", "ctrl+h m", ActionToggleHelp{}),
 		NewCommandItem(c.com.Styles, "init", "Initialize Project", "", ActionInitializeProject{}),
 	)
 
@@ -630,7 +641,7 @@ func (c *Commands) defaultCommands() []*CommandItem {
 
 	commands = append(
 		commands,
-		NewCommandItem(c.com.Styles, "quit", "Quit", "ctrl+c", tea.QuitMsg{}).WithAliases("exit"),
+		NewCommandItem(c.com.Styles, "quit", "Quit", "ctrl+x ctrl+c", tea.QuitMsg{}).WithAliases("exit"),
 	)
 
 	return commands

@@ -84,11 +84,11 @@ func NewArguments(com *common.Common, title, description string, arguments []com
 		key.WithHelp("enter", "confirm"),
 	)
 	a.keyMap.Next = key.NewBinding(
-		key.WithKeys("down", "tab"),
+		key.WithKeys("down", "tab", "ctrl+n"),
 		key.WithHelp("↓/tab", "next"),
 	)
 	a.keyMap.Previous = key.NewBinding(
-		key.WithKeys("up", "shift+tab"),
+		key.WithKeys("up", "shift+tab", "ctrl+p"),
 		key.WithHelp("↑/shift+tab", "previous"),
 	)
 	a.keyMap.Close = CloseKey

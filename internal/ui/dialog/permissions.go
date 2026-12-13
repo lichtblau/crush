@@ -74,11 +74,11 @@ type permissionsKeyMap struct {
 func defaultPermissionsKeyMap() permissionsKeyMap {
 	return permissionsKeyMap{
 		Left: key.NewBinding(
-			key.WithKeys("left", "h"),
+			key.WithKeys("left", "ctrl+b"),
 			key.WithHelp("←", "previous"),
 		),
 		Right: key.NewBinding(
-			key.WithKeys("right", "l"),
+			key.WithKeys("right", "ctrl+f"),
 			key.WithHelp("→", "next"),
 		),
 		Tab: key.NewBinding(
@@ -86,18 +86,15 @@ func defaultPermissionsKeyMap() permissionsKeyMap {
 			key.WithHelp("tab", "next option"),
 		),
 		Select: key.NewBinding(
-			// ctrl+y is deliberately absent: it is the global yolo-mode
-			// toggle, and dialogs see keys first, so accepting it here
-			// turns "stop asking me" into "approve this one".
 			key.WithKeys("enter"),
 			key.WithHelp("enter", "confirm"),
 		),
 		Allow: key.NewBinding(
-			key.WithKeys("a", "A", "ctrl+a"),
+			key.WithKeys("a", "A"),
 			key.WithHelp("a", "allow"),
 		),
 		AllowSession: key.NewBinding(
-			key.WithKeys("s", "S", "ctrl+s"),
+			key.WithKeys("s", "S"),
 			key.WithHelp("s", "allow session"),
 		),
 		Deny: key.NewBinding(
@@ -115,23 +112,23 @@ func defaultPermissionsKeyMap() permissionsKeyMap {
 			key.WithHelp("f", "toggle fullscreen"),
 		),
 		ScrollUp: key.NewBinding(
-			key.WithKeys("shift+up", "K"),
+			key.WithKeys("shift+up"),
 			key.WithHelp("shift+↑", "scroll up"),
 		),
 		ScrollDown: key.NewBinding(
-			key.WithKeys("shift+down", "J"),
+			key.WithKeys("shift+down"),
 			key.WithHelp("shift+↓", "scroll down"),
 		),
 		ScrollLeft: key.NewBinding(
-			key.WithKeys("shift+left", "H"),
+			key.WithKeys("shift+left"),
 			key.WithHelp("shift+←", "scroll left"),
 		),
 		ScrollRight: key.NewBinding(
-			key.WithKeys("shift+right", "L"),
+			key.WithKeys("shift+right"),
 			key.WithHelp("shift+→", "scroll right"),
 		),
 		Choose: key.NewBinding(
-			key.WithKeys("left", "right"),
+			key.WithKeys("left", "ctrl+b", "right", "ctrl+f"),
 			key.WithHelp("←/→", "choose"),
 		),
 		Scroll: key.NewBinding(

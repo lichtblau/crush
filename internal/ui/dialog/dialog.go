@@ -31,18 +31,17 @@ func dialogHelp(action, esc key.Binding, rest ...key.Binding) []key.Binding {
 // every dialog.
 func upDownKey(label string) key.Binding {
 	return key.NewBinding(
-		key.WithKeys("up", "down"),
+		key.WithKeys("up", "down", "ctrl+p", "ctrl+n"),
 		key.WithHelp("↑/↓", label),
 	)
 }
 
-// escKey binds esc, and alt+esc which some terminals send for it, with a
-// help label saying what esc does at that point. Every dialog builds its
-// esc binding here so the keys cannot drift apart between dialogs.
+// escKey binds C-g and the terminal escape alternatives with a help label
+// saying what cancel does at that point.
 func escKey(label string) key.Binding {
 	return key.NewBinding(
-		key.WithKeys("esc", "alt+esc"),
-		key.WithHelp("esc", label),
+		key.WithKeys("ctrl+g", "esc", "alt+esc"),
+		key.WithHelp("ctrl+g", label),
 	)
 }
 

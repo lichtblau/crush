@@ -22,8 +22,8 @@ func TestProgramResume(t *testing.T) {
 	u.session = nil
 	require.Equal(t, &tea.ProgramResume{Args: []string{"crush", "--data-dir", "/data"}}, resume())
 
-	// The user quits, so the terminal forgets the command.
-	_, cmd := u.Update(tea.KeyPressMsg{Code: 'c', Mod: tea.ModCtrl})
+	// The user quits with C-x C-c, so the terminal forgets the command.
+	cmd := updateKeys(u, ctrlKey('x'), ctrlKey('c'))
 	require.Equal(t, []tea.Msg{tea.QuitMsg{}}, runCmdSync(cmd))
 	require.False(t, u.dialog.HasDialogs())
 	require.True(t, u.quitting)

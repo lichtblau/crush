@@ -105,7 +105,7 @@ func NewPlanHandoffInline(com *common.Common) *PlanHandoffInline {
 		selectedChoice: choiceStartCoding,
 		editor:         editor,
 		keyLeftRight: key.NewBinding(
-			key.WithKeys("left", "right", "h", "l"),
+			key.WithKeys("left", "ctrl+b", "right", "ctrl+f"),
 			key.WithHelp("←/→", "switch"),
 		),
 		keyEnter: key.NewBinding(
@@ -176,7 +176,7 @@ func (p *PlanHandoffInline) HandleKey(msg tea.KeyPressMsg) (bool, tea.Cmd) {
 		return false, p.startEditing()
 	case key.Matches(msg, p.keyLeftRight):
 		delta := 1
-		if msg.String() == "left" || msg.String() == "h" {
+		if msg.String() == "left" || msg.String() == "ctrl+b" {
 			delta = choiceCount - 1
 		}
 		p.selectedChoice = (p.selectedChoice + delta) % choiceCount

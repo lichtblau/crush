@@ -58,7 +58,7 @@ func NewMCPAuth(com *common.Common, pending []mcptools.PendingAuthServer, authUR
 	}
 
 	m.keyMap.Submit = key.NewBinding(
-		key.WithKeys("enter", "ctrl+y"),
+		key.WithKeys("enter"),
 		key.WithHelp("enter", "open browser"),
 	)
 	m.keyMap.Copy = key.NewBinding(
@@ -292,7 +292,7 @@ func (m *MCPAuth) ShortHelp() []key.Binding {
 		// moving on to the next server.
 		return []key.Binding{
 			key.NewBinding(
-				key.WithKeys("enter", "ctrl+y"),
+				key.WithKeys("enter"),
 				key.WithHelp("enter", "next"),
 			),
 			authEscKey(true),

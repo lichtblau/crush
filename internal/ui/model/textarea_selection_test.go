@@ -54,7 +54,7 @@ func TestTextareaCutSelection(t *testing.T) {
 	_, _ = u.Update(tea.KeyPressMsg{Code: tea.KeyRight, Mod: tea.ModShift})
 	require.True(t, u.textarea.HasSelection())
 
-	_, _ = u.Update(tea.KeyPressMsg{Code: 'x', Mod: tea.ModCtrl | tea.ModShift})
+	_, _ = u.Update(ctrlKey('w'))
 
 	require.False(t, u.textarea.HasSelection())
 	require.Equal(t, "llo", u.textarea.Value())

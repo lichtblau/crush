@@ -299,11 +299,11 @@ func authEscKey(done bool) key.Binding {
 	return cancelKey
 }
 
-// finishKey acknowledges a finished sign-in. Enter and esc both do it,
-// since moving on is all that is left.
+// finishKey acknowledges a finished sign-in. Enter and the cancel keys all
+// do it, since moving on is all that is left.
 func finishKey(label string) key.Binding {
 	return key.NewBinding(
-		key.WithKeys("enter", "ctrl+y", "esc", "alt+esc"),
+		key.WithKeys("enter", "ctrl+g", "esc", "alt+esc"),
 		key.WithHelp("enter", label),
 	)
 }

@@ -21,11 +21,11 @@ type confirmKeyMap struct {
 
 func defaultConfirmKeyMap() confirmKeyMap {
 	return confirmKeyMap{
-		Switch:  key.NewBinding(key.WithKeys("left", "right", "h", "l"), key.WithHelp("←/→", "switch")),
+		Switch:  key.NewBinding(key.WithKeys("left", "right", "ctrl+b", "ctrl+f"), key.WithHelp("←/→", "switch")),
 		Confirm: key.NewBinding(key.WithKeys("enter"), key.WithHelp("enter", "confirm")),
 		Yes:     key.NewBinding(key.WithKeys("y", "Y"), key.WithHelp("y", "yes")),
 		No:      key.NewBinding(key.WithKeys("n", "N"), key.WithHelp("n", "no")),
-		Cancel:  key.NewBinding(key.WithKeys("ctrl+c", "esc"), key.WithHelp("esc", "cancel")),
+		Cancel:  key.NewBinding(key.WithKeys("ctrl+g", "esc", "alt+esc"), key.WithHelp("ctrl+g", "cancel")),
 	}
 }
 

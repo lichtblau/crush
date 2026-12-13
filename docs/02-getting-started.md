@@ -12,7 +12,7 @@ Install [Crush](/installation) first, any method you like, then come back here :
 Run `crush` and the model picker shows up on first launch. The quickest way
 to get started is to choose a [Hyper][hyper] model from the little model
 picker. Follow the steps to authenticate and you're ready to go. You can also
-press <kbd>ctrl+l</kbd> any time to bring the picker back.
+press <kbd>C-c m</kbd> to bring the picker back (Ctrl+C, then `m`).
 
 ![The first-run model picker](/img/crush/firsttime-model-select.png)
 
@@ -27,13 +27,14 @@ zero data retention (ZDR). It's also GDPR compliant!
 
 ## 2. Say hello
 
-Type a prompt and hit <kbd>enter</kbd>. At the bottom of the screen is your
-prompt box — and if you'd rather write a longer message in your editor of
-choice, <kbd>ctrl+o</kbd> opens it in `$EDITOR`.
+Type a prompt in the box at the bottom of the screen and press <kbd>RET</kbd>
+(Enter) to send it. Use <kbd>C-j</kbd> to add a line without sending, or
+<kbd>C-c e</kbd> to open the prompt in `$EDITOR`.
 
-Press <kbd>ctrl+d</kbd> at an empty prompt to quit. When editing text, it deletes
-forward instead. <kbd>ctrl+c</kbd> quits immediately without confirmation, and
-<kbd>alt+i</kbd> toggles the details panel in compact mode.
+Press <kbd>M-x</kbd> (Alt+X) to open the command palette, <kbd>C-x o</kbd> to
+switch between the prompt and chat, or <kbd>C-c i</kbd> to toggle details in
+compact mode. Press <kbd>C-x C-c</kbd> to quit. For help in Crush, press
+<kbd>C-h m</kbd>, or see the [keybinding reference](/keybindings).
 
 ![Crush doing its thing](/img/crush/main-page.png)
 
@@ -51,9 +52,10 @@ on pigeons and then renders a random one whenever the CLI is ran
 What you'll notice pretty quickly is the permission popup. By default, Crush
 asks for your permission before running tool calls — file writes, edits, and
 most commands need your consent first. Switch between the options with the
-arrow keys, approve for the session or just once, or deny. (Impatient? See
-[Permissions](/configuration/permissions) for auto-approving the safe
-stuff.)
+left and right arrow keys (or <kbd>C-b</kbd> and <kbd>C-f</kbd>) and press
+<kbd>RET</kbd> to approve for the session, approve just once, or deny.
+(Impatient? See [Permissions](/configuration/permissions) for auto-approving
+the safe stuff.)
 
 The `bash` tool additionally runs a small set of read-only commands (`ls`,
 `pwd`, `git status`, `git log`, …) without prompting. Crush parses the command
@@ -66,8 +68,8 @@ back to the normal permission prompt.
 
 ### Queue it up
 
-Crush busy? No problem — write out your message and hit <kbd>enter</kbd> and
-it goes into a queue, sent to Crush whenever it becomes free next:
+Crush busy? No problem — write out your message and hit <kbd>RET</kbd> to
+queue it. Crush picks it up when it becomes free:
 
 ```md
 Can you make sure you use some gorgeous #0BC161 in the CLI?
@@ -81,7 +83,7 @@ It matches the plumage of some pigeons :)
 Not a Hyper person? No problem. You can also use Crush with many other
 providers such as Anthropic, OpenAI, Gemini, OpenRouter and so on:
 
-1. Press <kbd>ctrl+l</kbd> to open the model picker.
+1. Press <kbd>C-c m</kbd> to open the model picker.
 2. Choose the provider of your choice.
 3. Paste your API key.
 

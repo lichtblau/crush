@@ -101,7 +101,7 @@ func NewCheckpointHandoffInline(com *common.Common) *CheckpointHandoffInline {
 		selectedChoice: choiceKeep,
 		editor:         editor,
 		keyLeftRight: key.NewBinding(
-			key.WithKeys("left", "right", "h", "l"),
+			key.WithKeys("left", "right", "ctrl+b", "ctrl+f"),
 			key.WithHelp("←/→", "switch"),
 		),
 		keyEnter: key.NewBinding(
@@ -180,7 +180,7 @@ func (c *CheckpointHandoffInline) HandleKey(msg tea.KeyPressMsg) (bool, tea.Cmd)
 		return false, c.startEditing()
 	case key.Matches(msg, c.keyLeftRight):
 		delta := 1
-		if msg.String() == "left" || msg.String() == "h" {
+		if msg.String() == "left" || msg.String() == "ctrl+b" {
 			delta = checkpointChoiceCount - 1
 		}
 		c.selectedChoice = (c.selectedChoice + delta) % checkpointChoiceCount

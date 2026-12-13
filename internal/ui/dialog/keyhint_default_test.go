@@ -10,15 +10,15 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// TestDefaultHintLabels pins the spelled-out chords on every platform: no
+// TestDefaultHintLabels pins the Emacs-style key labels on every platform: no
 // option is set, so this is the default every other test relies on.
 func TestDefaultHintLabels(t *testing.T) {
 	t.Parallel()
 
 	sty := styles.CharmtonePantera()
 	item := NewCommandItem(&sty, "test", "Test", "ctrl+p", nil)
-	require.Equal(t, "ctrl+p", item.InfoText())
-	require.Contains(t, ansi.Strip(item.Render(120)), "ctrl+p")
+	require.Equal(t, "C-p", item.InfoText())
+	require.Contains(t, ansi.Strip(item.Render(120)), "C-p")
 
 	h := help.New()
 	bindings := []key.Binding{
@@ -38,10 +38,25 @@ func TestDefaultHintLabels(t *testing.T) {
 			key.WithKeys("shift+tab"),
 			key.WithHelp("shift+tab", "mode"),
 		),
+		key.NewBinding(
+			key.WithKeys("alt+p"),
+			key.WithHelp("alt+p", "history"),
+		),
+		key.NewBinding(
+			key.WithKeys("shift+enter"),
+			key.WithHelp("shift+enter", "newline"),
+		),
+		key.NewBinding(
+			key.WithKeys("enter"),
+			key.WithHelp("enter", "confirm"),
+		),
 	}
 	got := ansi.Strip(shortHelpLine(&h, bindings, 120))
-	require.Contains(t, got, "ctrl+p commands")
-	require.Contains(t, got, "ctrl+shift+v paste text")
-	require.Contains(t, got, "alt+enter submit")
-	require.Contains(t, got, "shift+tab mode")
+	require.Contains(t, got, "C-p commands")
+	require.Contains(t, got, "C-S-v paste text")
+	require.Contains(t, got, "M-RET submit")
+	require.Contains(t, got, "S-TAB mode")
+	require.Contains(t, got, "M-p history")
+	require.Contains(t, got, "S-RET newline")
+	require.Contains(t, got, "RET confirm")
 }

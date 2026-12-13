@@ -78,28 +78,38 @@ func NewFilePicker(com *common.Common) (*FilePicker, tea.Cmd) {
 		key.WithHelp("enter", "accept"),
 	)
 	f.km.Down = key.NewBinding(
-		key.WithKeys("down", "j"),
-		key.WithHelp("↓/j", "move down"),
+		key.WithKeys("down", "ctrl+n"),
+		key.WithHelp("↓/ctrl+n", "move down"),
 	)
 	f.km.Up = key.NewBinding(
-		key.WithKeys("up", "k"),
-		key.WithHelp("↑/k", "move up"),
+		key.WithKeys("up", "ctrl+p"),
+		key.WithHelp("↑/ctrl+p", "move up"),
 	)
 	f.km.Forward = key.NewBinding(
-		key.WithKeys("right", "l"),
-		key.WithHelp("→/l", "move forward"),
+		key.WithKeys("right", "ctrl+f"),
+		key.WithHelp("→/ctrl+f", "move forward"),
 	)
 	f.km.Backward = key.NewBinding(
-		key.WithKeys("left", "h"),
-		key.WithHelp("←/h", "move backward"),
+		key.WithKeys("left", "ctrl+b"),
+		key.WithHelp("←/ctrl+b", "move backward"),
 	)
 	f.km.Navigate = key.NewBinding(
-		key.WithKeys("right", "l", "left", "h", "up", "k", "down", "j"),
+		key.WithKeys("right", "ctrl+f", "left", "ctrl+b", "up", "ctrl+p", "down", "ctrl+n"),
 		key.WithHelp("↑/↓/←/→", "navigate"),
 	)
 	f.km.Close = CloseKey
 
 	fp := filepicker.New()
+	fp.KeyMap.Down = f.km.Down
+	fp.KeyMap.Up = f.km.Up
+	fp.KeyMap.Back = f.km.Backward
+	fp.KeyMap.Back.SetKeys("left", "ctrl+b", "backspace")
+	fp.KeyMap.Open = f.km.Forward
+	// Open also handles Enter, which Select uses to accept a file.
+	fp.KeyMap.Open.SetKeys("right", "ctrl+f", "enter")
+	fp.KeyMap.Select = f.km.Select
+	fp.KeyMap.PageUp.SetKeys("pgup")
+	fp.KeyMap.PageDown.SetKeys("pgdown")
 	fp.AllowedTypes = common.AllowedImageTypes
 	fp.ShowPermissions = false
 	fp.ShowSize = false

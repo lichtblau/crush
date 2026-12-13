@@ -72,7 +72,7 @@ high-quality inference. There are subscription and prepaid options, including
 zero data retention (ZDR). It's also GDPR compliant!
 
 You can also use Crush with Anthropic, OpenAI, Gemini, OpenRouter, Bedrock,
-local models, and many more. Press <kbd>ctrl+l</kbd> to open the model picker
+local models, and many more. Press <kbd>C-c m</kbd> to open the model picker
 and paste your API key, or see
 [Providers](https://crush.charm.land/providers/index).
 
@@ -82,6 +82,8 @@ and paste your API key, or see
 
 Everything else lives at [crush.charm.land](https://crush.charm.land):
 
+- [Keybindings](https://crush.charm.land/keybindings): Emacs-style shortcuts
+  for the editor, chat, dialogs, and embedded terminal
 - [Configuration](https://crush.charm.land/configuration/index): `crushrc`,
   permissions, themes, notifications, and options
 - [Providers](https://crush.charm.land/providers/index): API keys, custom
