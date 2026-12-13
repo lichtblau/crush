@@ -17,13 +17,13 @@ func TestNormalizeSpace(t *testing.T) {
 	}{
 		{name: "empty string", input: "", expected: ""},
 		{name: "converts CRLF", input: "a\r\nb", expected: "a\nb"},
-		{name: "converts tabs to four spaces", input: "\ta", expected: "    a"},
+		{name: "converts tabs to eight spaces", input: "\ta", expected: "        a"},
 		{name: "trims leading newlines", input: "\n\nfoo", expected: "foo"},
 		{name: "trims trailing newlines", input: "foo\n\n", expected: "foo"},
 		{
 			name:     "preserves first line indentation",
 			input:    "\t\t\tresp, _ := json.Marshal()\n\t\t\t\t_ = resp\n",
-			expected: "            resp, _ := json.Marshal()\n                _ = resp",
+			expected: "                        resp, _ := json.Marshal()\n                                _ = resp",
 		},
 		{
 			name:     "preserves first line spaces",

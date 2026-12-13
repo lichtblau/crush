@@ -1,6 +1,7 @@
 package common
 
 import (
+	"github.com/charmbracelet/crush/internal/stringext"
 	"github.com/charmbracelet/crush/internal/ui/diffview"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 )
@@ -9,6 +10,6 @@ import (
 // used to format diff outputs.
 func DiffFormatter(s *styles.Styles) *diffview.DiffView {
 	formatDiff := diffview.New()
-	diff := formatDiff.ChromaStyle(ChromaStyle(s, nil)).Style(s.Diff).TabWidth(4)
+	diff := formatDiff.ChromaStyle(ChromaStyle(s, nil)).Style(s.Diff).TabWidth(stringext.DisplayTabWidth)
 	return diff
 }

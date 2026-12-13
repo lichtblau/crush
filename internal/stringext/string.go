@@ -12,14 +12,20 @@ func Capitalize(text string) string {
 	return cases.Title(language.English, cases.Compact).String(text)
 }
 
+const DisplayTabWidth = 8
+
+func ExpandTabs(content string) string {
+	return strings.ReplaceAll(content, "\t", strings.Repeat(" ", DisplayTabWidth))
+}
+
 // NormalizeSpace normalizes whitespace in the given content string.
 // It replaces Windows-style line endings with Unix-style line endings,
-// converts tabs to four spaces, and trims leading and trailing newlines.
+// expands tabs to eight spaces, and trims leading and trailing newlines.
 // Per-line indentation is preserved: trimming spaces would eat the first
 // line's leading whitespace and corrupt indentation in code previews.
 func NormalizeSpace(content string) string {
 	content = strings.ReplaceAll(content, "\r\n", "\n")
-	content = strings.ReplaceAll(content, "\t", "    ")
+	content = ExpandTabs(content)
 	content = strings.Trim(content, "\n")
 	return content
 }
