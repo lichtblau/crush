@@ -5,7 +5,9 @@ import (
 	"testing"
 
 	"github.com/charmbracelet/crush/internal/message"
+	"github.com/charmbracelet/crush/internal/ui/list"
 	"github.com/charmbracelet/crush/internal/ui/styles"
+	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/stretchr/testify/require"
 )
 
@@ -33,6 +35,17 @@ func sgrColor(color string) string {
 	var r, g, b int
 	_, _ = fmt.Sscanf(color, "#%02x%02x%02x", &r, &g, &b)
 	return fmt.Sprintf("2;%d;%d;%dm", r, g, b)
+}
+
+func TestCopyToolOutputSkipsGutterAndKeepsIndentation(t *testing.T) {
+	t.Parallel()
+	sty := styles.ThemeForKey("default")
+	const output = " // spaces: a long comment\n    indented code"
+	rendered := sty.Tool.Body.Render(toolOutputPlainContent(&sty, output, 30, true))
+	got := list.HighlightContent(rendered, uv.Rect(0, 0, 32, 2), 0, 0, -1, -1)
+	require.Equal(t, output+"\n", got)
+	got = list.HighlightContent(rendered, uv.Rect(0, 0, 32, 2), 0, 4, 1, 8)
+	require.Equal(t, "// spaces: a long comment\n    i\n", got)
 }
 
 func TestTurboBlueToolOutputUsesDarkNavy(t *testing.T) {

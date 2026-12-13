@@ -1081,7 +1081,7 @@ func renderPlainToolOutput(sty *styles.Styles, content string, width int, expand
 			Render(fmt.Sprintf(assistantMessageTruncateFormat, hidden)))
 	}
 	for _, ln := range visible {
-		ln = " " + ln
+		ln = styles.ToolOutputPadding + ln
 		if lipgloss.Width(ln) > width {
 			ln = ansi.Truncate(ln, width, "…")
 		}

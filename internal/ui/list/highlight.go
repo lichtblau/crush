@@ -42,8 +42,8 @@ func HighlightContent(content string, area image.Rectangle, startLine, startCol,
 		endCol = width
 	}
 
-	rows := extractRows(buf, startLine, startCol, endLine, endCol, height)
-	return joinRows(rows, width) + "\n"
+	rows, literal := extractRows(buf, startLine, startCol, endLine, endCol, height)
+	return joinRows(rows, literal, width) + "\n"
 }
 
 // renderBuffer draws content into a screen buffer of the given dimensions.
@@ -56,8 +56,9 @@ func renderBuffer(content string, area image.Rectangle, width, height int) uv.Sc
 
 // extractRows extracts the text of the selected region from the buffer,
 // one string per row, trimmed to the last cell holding content.
-func extractRows(buf uv.ScreenBuffer, startLine, startCol, endLine, endCol, height int) []string {
+func extractRows(buf uv.ScreenBuffer, startLine, startCol, endLine, endCol, height int) ([]string, []bool) {
 	rows := make([]string, 0, endLine-startLine+1)
+	var literal []bool
 	for y := startLine; y <= endLine && y < height; y++ {
 		if y >= buf.Height() {
 			break
@@ -73,9 +74,22 @@ func extractRows(buf uv.ScreenBuffer, startLine, startCol, endLine, endCol, heig
 			colEnd = min(endCol, len(line))
 		}
 
+		output := false
+		for x := 0; x < len(line); x++ {
+			cell := line.At(x)
+			if cell == nil || cell.Content == "" || cell.Content == " " {
+				continue
+			}
+			if cell.Content == styles.ToolOutputPadding {
+				colStart = max(colStart, x+1)
+				output = true
+			}
+			break
+		}
+		literal = append(literal, output)
 		rows = append(rows, extractRow(line, colStart, colEnd))
 	}
-	return rows
+	return rows, literal
 }
 
 // extractRow returns the text of a single buffer line between colStart and
@@ -115,7 +129,7 @@ func extractRow(line uv.Line, colStart, colEnd int) string {
 // joinRows stitches screen rows back into text, deciding per row boundary
 // whether it was a real newline or a word wrap. Blank rows are paragraph
 // breaks; otherwise isWordWrap decides.
-func joinRows(rows []string, width int) string {
+func joinRows(rows []string, literal []bool, width int) string {
 	var sb strings.Builder
 	for i, row := range rows {
 		text := strings.TrimRight(row, " ")
@@ -129,11 +143,14 @@ func joinRows(rows []string, width int) string {
 		case strings.TrimSpace(next) == "":
 			// Blank row: paragraph break.
 			sb.WriteString("\n")
-		case isWordWrap(text, next, width):
+		case !literal[i] && !literal[i+1] && isWordWrap(text, next, width):
 			sb.WriteString(" ")
 		default:
 			sb.WriteString("\n")
 		}
+	}
+	if len(literal) > 0 && literal[0] {
+		return strings.Trim(sb.String(), "\n")
 	}
 	return strings.TrimSpace(sb.String())
 }

@@ -13,6 +13,7 @@ import (
 	"github.com/charmbracelet/crush/internal/ui/chat"
 	"github.com/charmbracelet/crush/internal/ui/common"
 	"github.com/charmbracelet/crush/internal/ui/list"
+	"github.com/charmbracelet/crush/internal/ui/styles"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/clipperhouse/displaywidth"
@@ -249,6 +250,7 @@ func (m *Chat) Draw(scr uv.Screen, area uv.Rectangle) {
 			rendered = m.list.Render()
 		}
 	}
+	rendered = strings.ReplaceAll(rendered, styles.ToolOutputPadding, " ")
 	method, ok := scr.WidthMethod().(ansi.Method)
 	if !ok {
 		// Width method isn't an ansi.Method (unlikely in practice — both
@@ -1233,7 +1235,7 @@ func (m *Chat) HighlightContent() string {
 		}
 	}
 
-	return strings.TrimSpace(sb.String())
+	return strings.Trim(sb.String(), "\n")
 }
 
 // ClearMouse clears the current mouse interaction state.

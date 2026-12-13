@@ -49,7 +49,8 @@ const (
 	// cells wide, while terminals render it as one, and that mismatch
 	// makes the frame differ repaint the line on every frame (visible
 	// as flicker).
-	CodespanPadding string = "\u00a0\ufe0e"
+	CodespanPadding   string = "\u00a0\ufe0e"
+	ToolOutputPadding string = "\u00a0\ufe0e\u034f"
 
 	ToolPending string = "●"
 	ToolSuccess string = "✓"
