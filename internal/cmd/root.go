@@ -213,11 +213,7 @@ crush --continue
 			slog.Error("TUI run error", "error", err)
 			return errors.New("Crush crashed. If metrics are enabled, we were notified about it. If you'd like to report it, please copy the stacktrace above and open an issue at https://github.com/charmbracelet/crush/issues/new?template=bug.yml") //nolint:staticcheck
 		}
-		var banner config.ExitBanner
-		if cfg := com.Config(); cfg != nil {
-			banner = cfg.Options.TUI.ExitBanner
-		}
-		printSessionResume(model, com.Styles, banner)
+		printSessionResume(model, com.Styles)
 		return nil
 	},
 }
@@ -237,11 +233,10 @@ var heartbit = lipgloss.NewStyle().Foreground(tone.Dolly).SetString(`
 `)
 
 // printSessionResume prints the exit banner after the TUI exits, including the
-// session title and the hint to resume it with `crush -s <id>`. The banner
-// style decides how much of that is shown; see config.ExitBanner.
-func printSessionResume(model *ui.UI, theme *styles.Styles, banner config.ExitBanner) {
+// session title and the hint to resume it with `crush -s <id>`.
+func printSessionResume(model *ui.UI, theme *styles.Styles) {
 	tw, _, _ := term.GetSize(os.Stdout.Fd())
-	body := exitbanner.Render(theme, banner, model.CurrentSession(), tw)
+	body := exitbanner.Render(theme, config.ExitBannerCompact, model.CurrentSession(), tw)
 	if body == "" {
 		return
 	}
