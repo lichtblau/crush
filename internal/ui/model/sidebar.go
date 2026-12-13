@@ -11,10 +11,8 @@ import (
 	mcp "github.com/charmbracelet/crush/internal/agent/tools/mcp"
 	"github.com/charmbracelet/crush/internal/config"
 	"github.com/charmbracelet/crush/internal/ui/common"
-	"github.com/charmbracelet/crush/internal/ui/logo"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	uv "github.com/charmbracelet/ultraviolet"
-	"github.com/charmbracelet/ultraviolet/layout"
 )
 
 // modelInfo renders the current model information including reasoning
@@ -112,8 +110,6 @@ func (m *UI) updateSidebarScrollState() {
 		return
 	}
 
-	const logoHeightBreakpoint = 30
-
 	t := m.com.Styles
 	width := m.layout.sidebar.Dx()
 	height := m.layout.sidebar.Dy()
@@ -122,20 +118,7 @@ func (m *UI) updateSidebarScrollState() {
 
 	title := t.Sidebar.SessionTitle.Width(contentWidth).MaxHeight(2).Render(m.session.Title)
 	cwd := common.PrettyPathWithBranch(t, m.com.Workspace.WorkingDir(), m.gitBranchLabel(), contentWidth)
-	sidebarLogo := m.sidebarLogo
-	if height < logoHeightBreakpoint {
-		sidebarLogo = lipgloss.JoinVertical(lipgloss.Left, logo.SmallRender(m.com.Styles, contentWidth, logo.Opts{
-			Hyper: m.com.IsHyper(),
-		}), "")
-	}
-
-	var logoRect, contentRect image.Rectangle
-	layout.Vertical(
-		layout.Len(lipgloss.Height(sidebarLogo)),
-		layout.Fill(1),
-	).Split(m.layout.sidebar).Assign(&logoRect, &contentRect)
-
-	contentHeight := contentRect.Dy()
+	contentHeight := height
 
 	// Render all items without truncation; virtual scrolling handles overflow.
 	lspSection := m.lspInfo(contentWidth, len(m.lspStates), true)
@@ -183,7 +166,6 @@ func (m *UI) updateSidebarScrollState() {
 	m.sidebarTotalLines = totalLines
 	m.sidebarContentWidth = contentWidth
 	m.sidebarContentHeight = contentHeight
-	m.sidebarDrawLogo = sidebarLogo
 	m.sidebarScrollable = totalLines > contentHeight
 	m.sidebarMaxOffsetVal = max(0, totalLines-contentHeight)
 
@@ -200,7 +182,7 @@ func (m *UI) updateSidebarScrollState() {
 	}
 }
 
-// drawSidebar renders the chat sidebar with a fixed logo and a
+// drawSidebar renders the chat sidebar with a
 // virtual-scrolling content area with an auto-hiding scrollbar. While the
 // sidebar is focused, the scrollbar stays visible.
 func (m *UI) drawSidebar(scr uv.Screen, area uv.Rectangle) {
@@ -208,16 +190,9 @@ func (m *UI) drawSidebar(scr uv.Screen, area uv.Rectangle) {
 		return
 	}
 
-	sidebarLogo := m.sidebarDrawLogo
 	contentWidth := m.sidebarContentWidth
 	contentHeight := m.sidebarContentHeight
 	totalLines := m.sidebarTotalLines
-
-	var logoRect, contentRect image.Rectangle
-	layout.Vertical(
-		layout.Len(lipgloss.Height(sidebarLogo)),
-		layout.Fill(1),
-	).Split(area).Assign(&logoRect, &contentRect)
 
 	// Slice visible lines.
 	end := min(m.sidebarOffset+contentHeight, totalLines)
@@ -229,28 +204,20 @@ func (m *UI) drawSidebar(scr uv.Screen, area uv.Rectangle) {
 	// auto-hide.
 	scrollbarVisible := totalLines > contentHeight && (m.sidebarScrollbarVisible || m.focus == uiFocusSidebar)
 
-	// Draw the fixed logo.
-	uv.NewStyledString(
-		lipgloss.NewStyle().
-			MaxWidth(contentWidth).
-			MaxHeight(lipgloss.Height(sidebarLogo)).
-			Render(sidebarLogo),
-	).Draw(scr, logoRect)
-
 	// Draw the visible content in the scrollable area.
 	uv.NewStyledString(
 		lipgloss.NewStyle().
 			MaxWidth(contentWidth).
 			MaxHeight(contentHeight).
 			Render(visibleStr),
-	).Draw(scr, contentRect)
+	).Draw(scr, area)
 
 	// Draw scrollbar in the reserved column.
 	if scrollbarVisible {
 		scrollbar := common.Scrollbar(m.com.Styles, contentHeight, totalLines, contentHeight, m.sidebarOffset)
 		if scrollbar != "" {
 			scrollbarArea := image.Rectangle{
-				Min: image.Point{X: area.Max.X - 1, Y: contentRect.Min.Y},
+				Min: image.Point{X: area.Max.X - 1, Y: area.Min.Y},
 				Max: image.Point{X: area.Max.X, Y: area.Max.Y},
 			}
 			uv.NewStyledString(scrollbar).Draw(scr, scrollbarArea)

@@ -68,6 +68,7 @@ func newTestUI() *UI {
 
 	u := &UI{
 		com:      com,
+		header:   newHeader(com),
 		status:   NewStatus(com, nil),
 		chat:     NewChat(com, config.ScrollbarDefault),
 		textarea: ta,
@@ -79,6 +80,32 @@ func newTestUI() *UI {
 	}
 
 	return u
+}
+
+func TestChatHeaderStaysAboveSidebar(t *testing.T) {
+	t.Parallel()
+	u := newTestUI()
+	wide := u.generateLayout(120, 40)
+	u.isCompact = true
+	compact := u.generateLayout(120, 40)
+	if wide.header != compact.header || wide.header.Min.Y != 0 || wide.header.Dy() != 1 {
+		t.Fatalf("expected the same first-row header, got %v and %v", wide.header, compact.header)
+	}
+	u.com.Workspace = &testWorkspace{cfg: &config.Config{Options: &config.Options{}}}
+	u.session = &session.Session{ID: "header-test"}
+	screen := uv.NewScreenBuffer(120, 40)
+	u.drawHeader(screen, wide.header)
+	if first := screen.CellAt(1, 0); first == nil || first.Content != "C" {
+		t.Fatalf("expected the wordmark to start after one cell, got %v", first)
+	}
+	for _, column := range []int{0, 1, 119} {
+		if cell := screen.CellAt(column, 0); cell == nil || cell.Style.Bg == nil {
+			t.Fatalf("missing menu bar background at column %d", column)
+		}
+	}
+	if wide.sidebar.Empty() || !compact.sidebar.Empty() || wide.sidebar.Min.Y < wide.header.Max.Y {
+		t.Fatalf("expected sidebar below the header in wide mode only, got %v and %v", wide.sidebar, compact.sidebar)
+	}
 }
 
 func TestGenerateLayout_HelpAndSidebarDoNotOverlap(t *testing.T) {

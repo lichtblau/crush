@@ -50,9 +50,6 @@ func (h *header) refresh() {
 	t := h.com.Styles
 	isHyper := h.com.IsHyper()
 	charm := "Charm™"
-	if !isHyper {
-		charm = " " + charm
-	}
 	name := "CRUSH"
 	if isHyper {
 		name = "HYPERCRUSH"
@@ -141,6 +138,25 @@ func (h *header) drawHeader(
 		t.Header.Wrapper.Padding(0, rightPadding, 0, leftPadding).Render(b.String()),
 	)
 	view.Draw(scr, area)
+	if area.Empty() {
+		return
+	}
+	background := t.Header.Wrapper.GetBackground()
+	if background != (lipgloss.NoColor{}) {
+		for column := area.Min.X; column < area.Max.X; column++ {
+			cell := scr.CellAt(column, area.Min.Y)
+			if cell == nil || cell.IsZero() {
+				scr.SetCell(column, area.Min.Y, &uv.Cell{Content: " ", Width: 1, Style: uv.Style{Bg: background}})
+			} else if cell.Style.Bg == nil {
+				filled := *cell
+				filled.Style.Bg = background
+				scr.SetCell(column, area.Min.Y, &filled)
+			}
+			if cell != nil {
+				column += max(0, cell.Width-1)
+			}
+		}
+	}
 }
 
 // renderHeaderDetails renders the details section of the header.

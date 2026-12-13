@@ -523,8 +523,6 @@ type UI struct {
 	skillItems    []skillStatusItem
 	skillItemsCfg *config.Config
 
-	// sidebarLogo keeps a cached version of the sidebar sidebarLogo.
-	sidebarLogo string
 	// sidebarFiles memoizes the sidebar's modified files section, which
 	// renders every changed file; see sidebarFilesSection.
 	sidebarFiles sidebarFilesCache
@@ -539,7 +537,6 @@ type UI struct {
 	sidebarTotalLines       int    // total lines in sidebarContent
 	sidebarContentHeight    int    // available height for sidebar content
 	sidebarContentWidth     int    // available width for sidebar content
-	sidebarDrawLogo         string // logo to render (may differ from sidebarLogo for short heights)
 
 	// Notification state
 	notifyBackend       notification.Backend
@@ -4504,7 +4501,7 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 
 // drawHeader draws the header section of the UI.
 func (m *UI) drawHeader(scr uv.Screen, area uv.Rectangle) {
-	m.drawHeaderWith(scr, area, m.isCompact, true)
+	m.drawHeaderWith(scr, area, m.state == uiChat || m.isCompact, m.isCompact)
 }
 
 // drawTerminalHeader draws the compact header above a terminal that covers
@@ -4624,9 +4621,8 @@ func (m *UI) drawBackdrop(scr uv.Screen, area uv.Rectangle) *tea.Cursor {
 		}
 
 	case uiChat:
-		if m.isCompact {
-			m.drawHeader(scr, layout.header)
-		} else {
+		m.drawHeader(scr, layout.header)
+		if !m.isCompact {
 			m.drawSidebar(scr, layout.sidebar)
 		}
 
@@ -5342,14 +5338,6 @@ func (m *UI) updateSize() {
 		resizable.SetWidth(m.layout.editor.Dx())
 	}
 	m.renderPills()
-
-	// Handle different app states
-	switch m.state {
-	case uiChat:
-		if !m.isCompact {
-			m.cacheSidebarLogo(m.layout.sidebar.Dx())
-		}
-	}
 }
 
 // generateLayout calculates the layout rectangles for all UI components based
@@ -5393,7 +5381,6 @@ func (m *UI) generateLayout(w, h int) uiLayout {
 		layout.Len(area.Dy()-helpHeight),
 		layout.Fill(1),
 	).Split(area).Assign(&appRect, &helpRect)
-	appRect.Min.Y += 1
 	appRect.Max.Y -= 1
 	helpRect.Min.Y -= 1
 	appRect.Min.X += 1
@@ -5439,14 +5426,6 @@ func (m *UI) generateLayout(w, h int) uiLayout {
 		// editor
 		// ------
 		// help
-		// The blank row above the header is the first thing a short
-		// terminal gives up, before any landing content, and only when
-		// the full landing layout does not fit without it.
-		mainRows := appRect.Dy() - landingHeaderHeight - editorHeight
-		modelRows := lipgloss.Height(m.modelInfo(appRect.Dx()))
-		if appRect.Min.Y > area.Min.Y && mainRows < landingFullHeight(modelRows) {
-			appRect.Min.Y--
-		}
 		var headerRect, mainRect image.Rectangle
 		layout.Vertical(
 			layout.Len(landingHeaderHeight),
@@ -5466,32 +5445,26 @@ func (m *UI) generateLayout(w, h int) uiLayout {
 		uiLayout.editor = editorRect
 
 	case uiChat:
+		const compactHeaderHeight = 1
+		layout.Vertical(
+			layout.Len(compactHeaderHeight),
+			layout.Fill(1),
+		).Split(appRect).Assign(&uiLayout.header, &appRect)
+		uiLayout.header.Min.X = area.Min.X
+		uiLayout.header.Max.X = area.Max.X
+		appRect.Min.Y = min(appRect.Min.Y+1, appRect.Max.Y)
 		if m.isCompact {
-			// Layout
-			//
-			// compact-header
-			// ------
-			// main
-			// ------
-			// editor
-			// ------
-			// help
-			const compactHeaderHeight = 1
-			var headerRect, mainRect image.Rectangle
-			layout.Vertical(
-				layout.Len(compactHeaderHeight),
-				layout.Fill(1),
-			).Split(appRect).Assign(&headerRect, &mainRect)
+			mainRect := appRect
 			detailsHeight := min(sessionDetailsMaxHeight, area.Dy()-1) // One row for the header
 			var sessionDetailsArea image.Rectangle
 			layout.Vertical(
 				layout.Len(detailsHeight),
 				layout.Fill(1),
-			).Split(appRect).Assign(&sessionDetailsArea, new(image.Rectangle))
+			).Split(area).Assign(&sessionDetailsArea, new(image.Rectangle))
+			sessionDetailsArea.Min.X = appRect.Min.X
+			sessionDetailsArea.Max.X = appRect.Max.X
 			uiLayout.sessionDetails = sessionDetailsArea
 			uiLayout.sessionDetails.Min.Y += compactHeaderHeight // adjust for header
-			// Add one line gap between header and main content
-			mainRect.Min.Y += 1
 			var editorRect image.Rectangle
 			editorHeight := m.fitInlineEditorHeight(editorHeight, mainRect.Dy(), inlineChatReserve)
 			layout.Vertical(
@@ -5499,7 +5472,6 @@ func (m *UI) generateLayout(w, h int) uiLayout {
 				layout.Fill(1),
 			).Split(mainRect).Assign(&mainRect, &editorRect)
 			mainRect.Max.X -= 1 // Add padding right
-			uiLayout.header = headerRect
 			pillsHeight := m.pillsAreaHeight()
 			if pillsHeight > 0 {
 				pillsHeight = min(pillsHeight, mainRect.Dy())
@@ -6391,11 +6363,6 @@ func (m *UI) renderEditorView(width int) string {
 	}, "\n")
 }
 
-// cacheSidebarLogo renders and caches the sidebar logo at the specified width.
-func (m *UI) cacheSidebarLogo(width int) {
-	m.sidebarLogo = renderLogo(m.com.Styles, true, m.com.IsHyper(), width)
-}
-
 // applyThemeForProvider swaps the active theme to the one associated with
 // the given provider, but only when that theme differs from the one
 // already applied. Most providers share a single theme, so re-selecting a
@@ -6453,9 +6420,6 @@ func (m *UI) refreshStyles() {
 	m.invalidateSkillItems()
 	m.sidebarFiles = sidebarFilesCache{}
 	m.header.refresh()
-	if m.layout.sidebar.Dx() > 0 {
-		m.cacheSidebarLogo(m.layout.sidebar.Dx())
-	}
 	m.textarea.SetStyles(t.Editor.Textarea)
 	m.completions.SetStyles(t.Completions.Normal, t.Completions.Focused, t.Completions.Match)
 	m.attachments.SetStyles(t.Attachments)
