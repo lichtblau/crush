@@ -42,8 +42,8 @@ func TestSubagentNameAlwaysAddsAFirstName(t *testing.T) {
 
 func TestSubagentDisplayName(t *testing.T) {
 	t.Parallel()
-	first, label := SubagentDisplayName("bjorn-explore-subagents-code")
-	require.Equal(t, "Björn", first)
+	first, label := SubagentDisplayName("noemie-explore-subagents-code")
+	require.Equal(t, "Noémie", first)
 	require.Equal(t, "explore-subagents-code", label)
 
 	first, label = SubagentDisplayName("audit")
