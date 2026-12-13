@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"image/color"
 	"log/slog"
 	"math/rand"
 	"net/http"
@@ -4619,8 +4620,7 @@ func (m *UI) drawBackdrop(scr uv.Screen, area uv.Rectangle) *tea.Cursor {
 				m.inlineCursor = m.activeInline.Draw(scr, layout.editor)
 			}
 		} else {
-			editor := uv.NewStyledString(m.renderEditorView(scr.Bounds().Dx()))
-			editor.Draw(scr, layout.editor)
+			m.drawComposer(scr, layout.editor, scr.Bounds().Dx())
 			m.inlineCursor = nil
 		}
 
@@ -4649,8 +4649,7 @@ func (m *UI) drawBackdrop(scr uv.Screen, area uv.Rectangle) *tea.Cursor {
 			if !m.isCompact {
 				editorWidth -= layout.sidebar.Dx()
 			}
-			editor := uv.NewStyledString(m.renderEditorView(editorWidth))
-			editor.Draw(scr, layout.editor)
+			m.drawComposer(scr, layout.editor, editorWidth)
 			m.inlineCursor = nil
 		}
 
@@ -5520,6 +5519,9 @@ func (m *UI) generateLayout(w, h int) uiLayout {
 				layout.Fill(1),
 			).Split(mainRect).Assign(&mainRect, &editorRect)
 			mainRect.Max.X -= 1 // Add padding right
+			if m.activeInline == nil && m.composerBackground() != (lipgloss.NoColor{}) && editorRect.Dy() > 1 {
+				sideRect.Max.Y = max(sideRect.Min.Y, editorRect.Min.Y+1)
+			}
 			uiLayout.sidebar = sideRect
 			pillsHeight := m.pillsAreaHeight()
 			if pillsHeight > 0 {
@@ -6352,6 +6354,35 @@ var workingPlaceholders = [...]string{
 func (m *UI) randomizePlaceholders() {
 	m.workingPlaceholder = workingPlaceholders[rand.Intn(len(workingPlaceholders))]
 	m.readyPlaceholder = readyPlaceholders[rand.Intn(len(readyPlaceholders))]
+}
+
+func (m *UI) composerBackground() color.Color {
+	return m.com.Styles.Editor.Textarea.Focused.Base.GetBackground()
+}
+
+func (m *UI) drawComposer(scr uv.Screen, area uv.Rectangle, width int) {
+	uv.NewStyledString(m.renderEditorView(width)).Draw(scr, area)
+	bg := m.composerBackground()
+	if bg == (lipgloss.NoColor{}) || area.Dy() <= 1 {
+		return
+	}
+	bounds := scr.Bounds()
+	rows := image.Rect(bounds.Min.X, area.Min.Y+1, bounds.Max.X, area.Max.Y).Intersect(bounds)
+	for y := rows.Min.Y; y < rows.Max.Y; y++ {
+		for x := rows.Min.X; x < rows.Max.X; x++ {
+			cell := scr.CellAt(x, y)
+			if cell == nil || cell.IsZero() {
+				scr.SetCell(x, y, &uv.Cell{Content: " ", Width: 1, Style: uv.Style{Bg: bg}})
+				continue
+			}
+			if cell.Style.Bg == nil {
+				painted := *cell
+				painted.Style.Bg = bg
+				scr.SetCell(x, y, &painted)
+			}
+			x += max(0, cell.Width-1)
+		}
+	}
 }
 
 // renderEditorView renders the editor view with attachments if any.

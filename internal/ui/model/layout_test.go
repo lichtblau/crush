@@ -83,6 +83,33 @@ func newTestUI() *UI {
 	return u
 }
 
+func TestTurboBlueComposerPaintsBlack(t *testing.T) {
+	t.Parallel()
+	u := newTestUI()
+	u.attachments = attachments.New(nil, attachments.Keymap{})
+	u.textarea.SetWidth(30)
+	u.textarea.SetValue("hello")
+	for _, focused := range []bool{true, false} {
+		if !focused {
+			u.textarea.Blur()
+		}
+		screen := uv.NewScreenBuffer(40, 5)
+		u.drawComposer(screen, uv.Rect(1, 0, 31, 5), 30)
+		for row := 1; row < 5; row++ {
+			for _, column := range []int{0, 1, 30, 39} {
+				cell := screen.CellAt(column, row)
+				if cell == nil || cell.Style.Bg == nil {
+					t.Fatalf("missing composer background at (%d,%d), focused=%t", column, row, focused)
+				}
+				red, green, blue, _ := cell.Style.Bg.RGBA()
+				if red|green|blue != 0 {
+					t.Fatalf("expected a black composer background at (%d,%d), focused=%t", column, row, focused)
+				}
+			}
+		}
+	}
+}
+
 func TestChatHeaderStaysAboveSidebar(t *testing.T) {
 	t.Parallel()
 	u := newTestUI()
@@ -159,8 +186,8 @@ func TestGenerateLayout_HelpAndSidebarDoNotOverlap(t *testing.T) {
 			if l.status.Max.X > l.sidebar.Min.X {
 				t.Fatalf("help ends at column %d, past the sidebar at %d", l.status.Max.X, l.sidebar.Min.X)
 			}
-			if l.sidebar.Max.Y != l.status.Max.Y-1 {
-				t.Fatalf("sidebar ends at row %d, want it to reach the last help row %d", l.sidebar.Max.Y, l.status.Max.Y-2)
+			if l.sidebar.Max.Y != l.editor.Min.Y+1 {
+				t.Fatalf("sidebar ends at row %d, want it above the prompt at %d", l.sidebar.Max.Y, l.editor.Min.Y+1)
 			}
 		})
 	}
