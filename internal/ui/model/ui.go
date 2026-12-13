@@ -3867,6 +3867,12 @@ func (m *UI) openAuthenticationDialogWithMethod(provider catwalk.Provider, model
 }
 
 func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
+	if key.Matches(msg, m.keyMap.Suspend) {
+		m.keyMatcher.Reset()
+		m.terminalKeyPrefix = false
+		return tea.Suspend
+	}
+
 	var cmds []tea.Cmd
 
 	handleGlobalKeys := func(msg tea.KeyPressMsg) bool {
@@ -3930,13 +3936,6 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 				}
 				return true
 			}
-		case m.keyMatcher.Matches(msg, m.keyMap.Suspend):
-			if m.isAgentBusy() {
-				cmds = append(cmds, util.ReportWarn("Agent is busy, please wait..."))
-				return true
-			}
-			cmds = append(cmds, tea.Suspend)
-			return true
 		case m.keyMatcher.Matches(msg, m.keyMap.ToggleYolo):
 			if m.mode == uiInputModePlan {
 				// YOLO has no meaning while planning; activating it

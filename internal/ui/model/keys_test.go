@@ -24,6 +24,16 @@ func updateKeys(u *UI, keys ...tea.KeyPressMsg) tea.Cmd {
 	return tea.Sequence(cmds...)
 }
 
+func TestSuspendWhileAgentIsBusy(t *testing.T) {
+	t.Parallel()
+	u := newPrismTestUI()
+	u.agentBusyCache.val = true
+	require.True(t, u.isAgentBusy())
+	cmd := u.handleKeyPressMsg(ctrlKey('z'))
+	require.NotNil(t, cmd)
+	require.IsType(t, tea.SuspendMsg{}, cmd())
+}
+
 // Terminals without extended key reports often send ESC CR for
 // shift+enter, which arrives as alt+enter.
 func TestEditorNewlineKeys(t *testing.T) {
