@@ -41,36 +41,36 @@ type KeyMap struct {
 	}
 
 	Chat struct {
-		NewSession                key.Binding
-		AddAttachment             key.Binding
-		Cancel                    key.Binding
-		Tab                       key.Binding
-		Details                   key.Binding
-		TogglePills               key.Binding
-		ToggleSidebar             key.Binding
-		ToggleConversationDetails key.Binding
-		PillLeft                  key.Binding
-		PillRight                 key.Binding
-		Down                      key.Binding
-		Up                        key.Binding
-		UpDown                    key.Binding
-		DownOneItem               key.Binding
-		UpOneItem                 key.Binding
-		UpDownOneItem             key.Binding
-		PageDown                  key.Binding
-		PageUp                    key.Binding
-		HalfPageDown              key.Binding
-		HalfPageUp                key.Binding
-		Home                      key.Binding
-		End                       key.Binding
-		EndFollow                 key.Binding
-		Copy                      key.Binding
-		ClearHighlight            key.Binding
-		Expand                    key.Binding
-		ScrollLeft                key.Binding
-		ScrollRight               key.Binding
-		FocusSidebar              key.Binding
-		FocusChat                 key.Binding
+		NewSession               key.Binding
+		AddAttachment            key.Binding
+		Cancel                   key.Binding
+		Tab                      key.Binding
+		Details                  key.Binding
+		TogglePills              key.Binding
+		ToggleSidebar            key.Binding
+		CycleConversationDetails key.Binding
+		PillLeft                 key.Binding
+		PillRight                key.Binding
+		Down                     key.Binding
+		Up                       key.Binding
+		UpDown                   key.Binding
+		DownOneItem              key.Binding
+		UpOneItem                key.Binding
+		UpDownOneItem            key.Binding
+		PageDown                 key.Binding
+		PageUp                   key.Binding
+		HalfPageDown             key.Binding
+		HalfPageUp               key.Binding
+		Home                     key.Binding
+		End                      key.Binding
+		EndFollow                key.Binding
+		Copy                     key.Binding
+		ClearHighlight           key.Binding
+		Expand                   key.Binding
+		ScrollLeft               key.Binding
+		ScrollRight              key.Binding
+		FocusSidebar             key.Binding
+		FocusChat                key.Binding
 	}
 
 	Initialize struct {
@@ -232,9 +232,9 @@ func DefaultKeyMap() KeyMap {
 		key.WithKeys("ctrl+b"),
 		key.WithHelp("ctrl+b", "toggle sidebar"),
 	)
-	km.Chat.ToggleConversationDetails = key.NewBinding(
+	km.Chat.CycleConversationDetails = key.NewBinding(
 		key.WithKeys("alt+d"),
-		key.WithHelp("alt+d", "toggle chat details"),
+		key.WithHelp("alt+d", "cycle chat details"),
 	)
 	km.Chat.PillLeft = key.NewBinding(
 		key.WithKeys("left"),

@@ -69,7 +69,7 @@ func TestToolProgressScopesToSessionAndDirectItem(t *testing.T) {
 	})
 	require.Contains(t, ansi.Strip(bashItem.Render(100)), "live-line")
 
-	// Nested tool ID aliases to the parent agent item in idInxMap; progress
+	// Nested tool IDs alias to the parent agent item; progress
 	// for the nested call must not mutate or bump the parent agent item.
 	vBefore := agentItem.Version()
 	u.Update(pubsub.Event[agenttools.ToolProgress]{

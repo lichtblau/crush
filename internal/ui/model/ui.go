@@ -3882,9 +3882,9 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 			m.detailsOpen = !m.detailsOpen
 			m.updateLayoutAndSize()
 			return true
-		case key.Matches(msg, m.keyMap.Chat.ToggleConversationDetails):
+		case key.Matches(msg, m.keyMap.Chat.CycleConversationDetails):
 			if m.state == uiChat && m.hasSession() {
-				m.chat.ToggleConversationDetails()
+				m.chat.CycleConversationDetails()
 				return true
 			}
 		case key.Matches(msg, m.keyMap.Chat.ToggleSidebar):
@@ -4817,7 +4817,7 @@ func (m *UI) ShortHelp() []key.Binding {
 			binds = append(binds, k.Chat.ToggleSidebar)
 		}
 		if m.hasSession() {
-			binds = append(binds, k.Chat.ToggleConversationDetails)
+			binds = append(binds, k.Chat.CycleConversationDetails)
 		}
 
 		switch m.focus {
@@ -4945,7 +4945,7 @@ func (m *UI) FullHelp() [][]key.Binding {
 			k.ToggleYolo,
 		)
 		if hasSession {
-			mainBinds = append(mainBinds, k.Chat.NewSession, k.Chat.EndFollow, k.Chat.ToggleConversationDetails)
+			mainBinds = append(mainBinds, k.Chat.NewSession, k.Chat.EndFollow, k.Chat.CycleConversationDetails)
 		}
 		if m.canToggleSidebar() {
 			mainBinds = append(mainBinds, k.Chat.ToggleSidebar)
@@ -8393,8 +8393,9 @@ func (m *UI) markDispatchRunning(label string) {
 	if label == "" {
 		return
 	}
-	for i := m.chat.Len() - 1; i >= 0; i-- {
-		item, ok := m.chat.MessageItemAt(i).(*chat.AgentToolMessageItem)
+	items := m.chat.Messages()
+	for i := len(items) - 1; i >= 0; i-- {
+		item, ok := items[i].(*chat.AgentToolMessageItem)
 		if ok && item.DispatchLabel() == label {
 			item.MarkDispatchRunning()
 			break
@@ -8409,8 +8410,8 @@ func (m *UI) markDispatchReported(label string) {
 	if label == "" {
 		return
 	}
-	for i := range m.chat.Len() {
-		item, ok := m.chat.MessageItemAt(i).(*chat.AgentToolMessageItem)
+	for _, msg := range m.chat.Messages() {
+		item, ok := msg.(*chat.AgentToolMessageItem)
 		if ok && item.DispatchLabel() == label {
 			item.MarkDispatchReported()
 		}

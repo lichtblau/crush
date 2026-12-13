@@ -85,6 +85,14 @@ func sidebarScrollbarHideCmd(seq int) tea.Cmd {
 	})
 }
 
+type ConversationDetailLevel uint8
+
+const (
+	ConversationDetailFull ConversationDetailLevel = iota
+	ConversationDetailCompact
+	ConversationDetailMinimal
+)
+
 type detailsVisibility interface {
 	SetDetailsVisible(bool)
 }
@@ -92,9 +100,10 @@ type detailsVisibility interface {
 // Chat represents the chat UI model that handles chat interactions and
 // messages.
 type Chat struct {
-	com      *common.Common
-	list     *list.List
-	idInxMap map[string]int // Map of message IDs to their indices in the list
+	com         *common.Common
+	list        *list.List
+	messages    []chat.MessageItem
+	messageByID map[string]chat.MessageItem
 
 	// Mouse state
 	mouseDown     bool
@@ -116,8 +125,8 @@ type Chat struct {
 
 	// follow is a flag to indicate whether the view should auto-scroll to
 	// bottom on new messages.
-	follow        bool
-	detailsHidden bool
+	follow      bool
+	detailLevel ConversationDetailLevel
 
 	// drawCache memoizes the decoded form of the last list.Render output so
 	// repeat frames with byte-identical content skip the per-cell ANSI
@@ -179,7 +188,7 @@ type chatDrawCache struct {
 func NewChat(com *common.Common, scrollbarMode string) *Chat {
 	c := &Chat{
 		com:           com,
-		idInxMap:      make(map[string]int),
+		messageByID:   make(map[string]chat.MessageItem),
 		scrollbarMode: scrollbarMode,
 	}
 	l := list.NewList()
@@ -409,6 +418,11 @@ func (m *Chat) Len() int {
 // layout, so the list keeps its heights and only visible items render on
 // the next frame.
 func (m *Chat) Restyle() {
+	for _, msg := range m.messages {
+		if !m.messageVisible(msg) {
+			chat.ClearItemCache(msg)
+		}
+	}
 	m.list.Restyle(func(item list.Item) {
 		if msg, ok := item.(chat.MessageItem); ok {
 			chat.ClearItemCache(msg)
@@ -416,39 +430,106 @@ func (m *Chat) Restyle() {
 	})
 }
 
-func (m *Chat) ToggleConversationDetails() {
-	m.detailsHidden = !m.detailsHidden
-	m.list.KeepScrollPosition(func() {
-		for i := range m.list.Len() {
-			m.applyDetailsVisibility(m.MessageItemAt(i))
-		}
-	})
+func (m *Chat) CycleConversationDetails() {
+	previous := m.detailLevel
+	m.detailLevel = (m.detailLevel + 1) % 3
+	if previous != ConversationDetailMinimal && m.detailLevel != ConversationDetailMinimal {
+		m.list.KeepScrollPosition(func() {
+			for _, msg := range m.messages {
+				m.applyDetailLevel(msg)
+			}
+		})
+		return
+	}
+
+	offsetIdx, _ := m.list.ScrollPosition()
+	anchor := m.MessageItemAt(offsetIdx)
+	selected, _ := m.list.SelectedItem().(chat.MessageItem)
+	m.rebuildMessages()
+	m.restoreView(anchor, selected)
 }
 
-func (m *Chat) applyDetailsVisibility(msg chat.MessageItem) {
-	if item, ok := msg.(detailsVisibility); ok {
-		item.SetDetailsVisible(!m.detailsHidden)
+func (m *Chat) restoreView(anchor, selected chat.MessageItem) {
+	visible := make(map[string]int, m.list.Len())
+	for i := range m.list.Len() {
+		if msg := m.MessageItemAt(i); msg != nil {
+			visible[msg.ID()] = i
+		}
 	}
+
+	if m.follow {
+		m.list.ScrollToBottom()
+	} else if anchor != nil {
+		anchorIdx := slices.IndexFunc(m.messages, func(msg chat.MessageItem) bool {
+			return msg.ID() == anchor.ID()
+		})
+		visibleIdx := -1
+		for i := max(anchorIdx, 0); i < len(m.messages) && visibleIdx < 0; i++ {
+			if idx, ok := visible[m.messages[i].ID()]; ok {
+				visibleIdx = idx
+			}
+		}
+		for i := anchorIdx - 1; i >= 0 && visibleIdx < 0; i-- {
+			if idx, ok := visible[m.messages[i].ID()]; ok {
+				visibleIdx = idx
+			}
+		}
+		if visibleIdx >= 0 {
+			m.list.ScrollToIndex(visibleIdx)
+		}
+	}
+
+	if selected == nil {
+		m.list.SetSelected(-1)
+	} else if idx, ok := visible[selected.ID()]; ok {
+		m.SetSelected(idx)
+	} else {
+		m.list.SetSelected(-1)
+	}
+}
+
+func (m *Chat) rebuildMessages() {
+	m.messageByID = make(map[string]chat.MessageItem, len(m.messages))
+	items := make([]list.Item, 0, len(m.messages))
+	for _, msg := range m.messages {
+		m.indexMessage(msg)
+		m.applyDetailLevel(msg)
+		if m.messageVisible(msg) {
+			items = append(items, msg)
+		}
+	}
+	m.list.SetItems(items...)
+}
+
+func (m *Chat) indexMessage(msg chat.MessageItem) {
+	m.messageByID[msg.ID()] = msg
+	if container, ok := msg.(chat.NestedToolContainer); ok {
+		for _, nested := range container.NestedTools() {
+			m.messageByID[nested.ID()] = msg
+		}
+	}
+}
+
+func (m *Chat) applyDetailLevel(msg chat.MessageItem) {
+	if item, ok := msg.(detailsVisibility); ok {
+		item.SetDetailsVisible(m.detailLevel == ConversationDetailFull)
+	}
+}
+
+func (m *Chat) messageVisible(msg chat.MessageItem) bool {
+	_, isTool := msg.(chat.ToolMessageItem)
+	return m.detailLevel != ConversationDetailMinimal || !isTool
+}
+
+func (m *Chat) Messages() []chat.MessageItem {
+	return m.messages
 }
 
 // SetMessages sets the chat messages to the provided list of message items.
 func (m *Chat) SetMessages(msgs ...chat.MessageItem) tea.Cmd {
-	m.idInxMap = make(map[string]int)
+	m.messages = slices.Clone(msgs)
+	m.rebuildMessages()
 	m.resetScrollbar() // Reset scrollbar visibility on new session load
-
-	items := make([]list.Item, len(msgs))
-	for i, msg := range msgs {
-		m.applyDetailsVisibility(msg)
-		m.idInxMap[msg.ID()] = i
-		// Register nested tool IDs for tools that contain nested tools.
-		if container, ok := msg.(chat.NestedToolContainer); ok {
-			for _, nested := range container.NestedTools() {
-				m.idInxMap[nested.ID()] = i
-			}
-		}
-		items[i] = msg
-	}
-	m.list.SetItems(items...)
 	m.ScrollToBottom()
 	return nil
 }
@@ -464,26 +545,22 @@ func (m *Chat) AppendMessages(msgs ...chat.MessageItem) {
 		msgs = append(append(make([]chat.MessageItem, 0, len(msgs)+1), msgs...), pending)
 	}
 
-	items := make([]list.Item, len(msgs))
-	indexOffset := m.list.Len()
-	for i, msg := range msgs {
-		m.applyDetailsVisibility(msg)
-		m.idInxMap[msg.ID()] = indexOffset + i
-		// Register nested tool IDs for tools that contain nested tools.
-		if container, ok := msg.(chat.NestedToolContainer); ok {
-			for _, nested := range container.NestedTools() {
-				m.idInxMap[nested.ID()] = indexOffset + i
-			}
+	m.messages = append(m.messages, msgs...)
+	items := make([]list.Item, 0, len(msgs))
+	for _, msg := range msgs {
+		m.indexMessage(msg)
+		m.applyDetailLevel(msg)
+		if m.messageVisible(msg) {
+			items = append(items, msg)
 		}
-		items[i] = msg
 	}
 	m.list.AppendItems(items...)
 }
 
 // LastPromptID returns the id of the last stored prompt in view, or "".
 func (m *Chat) LastPromptID() string {
-	for i := m.list.Len() - 1; i >= 0; i-- {
-		item, ok := m.list.ItemAt(i).(*chat.UserMessageItem)
+	for i := len(m.messages) - 1; i >= 0; i-- {
+		item, ok := m.messages[i].(*chat.UserMessageItem)
 		if ok && item.ID() != chat.PendingUserID && item.Message().IsPrompt() {
 			return item.ID()
 		}
@@ -498,27 +575,14 @@ func containsMessage(msgs []chat.MessageItem, id string) bool {
 	})
 }
 
-// UpdateNestedToolIDs updates the ID map for nested tools within a container.
-// Call this after modifying nested tools to ensure animations work correctly.
 func (m *Chat) UpdateNestedToolIDs(containerID string) {
-	idx, ok := m.idInxMap[containerID]
-	if !ok {
-		return
-	}
-
-	item, ok := m.list.ItemAt(idx).(chat.MessageItem)
-	if !ok {
-		return
-	}
-
+	item := m.MessageItem(containerID)
 	container, ok := item.(chat.NestedToolContainer)
 	if !ok {
 		return
 	}
-
-	// Register all nested tool IDs to point to the container's index.
 	for _, nested := range container.NestedTools() {
-		m.idInxMap[nested.ID()] = idx
+		m.messageByID[nested.ID()] = item
 	}
 }
 
@@ -592,6 +656,7 @@ type RenderState struct {
 	Selected         int
 	Focused          bool
 	ScrollbarVisible bool
+	DetailLevel      ConversationDetailLevel
 	// ItemsVersion changes when any message mutates its rendered output.
 	ItemsVersion uint64
 }
@@ -607,6 +672,7 @@ func (m *Chat) RenderState() RenderState {
 		Selected:         m.Selected(),
 		Focused:          m.Focused(),
 		ScrollbarVisible: m.scrollbarVisible,
+		DetailLevel:      m.detailLevel,
 		ItemsVersion:     m.list.ItemsVersion(),
 	}
 }
@@ -862,7 +928,8 @@ func (m *Chat) SelectNearestInView(scrolledUp bool) {
 
 // ClearMessages removes all messages from the chat list.
 func (m *Chat) ClearMessages() {
-	m.idInxMap = make(map[string]int)
+	m.messages = nil
+	m.messageByID = make(map[string]chat.MessageItem)
 	m.resetScrollbar()
 	m.list.SetItems()
 	m.ClearMouse()
@@ -870,23 +937,22 @@ func (m *Chat) ClearMessages() {
 
 // RemoveMessage removes a message from the chat list by its ID.
 func (m *Chat) RemoveMessage(id string) {
-	idx, ok := m.idInxMap[id]
-	if !ok {
+	target := m.MessageItem(id)
+	if target == nil {
 		return
 	}
 
-	// Remove from list
-	m.list.RemoveItem(idx)
-
-	// Remove from index map
-	delete(m.idInxMap, id)
-
-	// Rebuild index map for all items after the removed one
-	for i := idx; i < m.list.Len(); i++ {
-		if item, ok := m.list.ItemAt(i).(chat.MessageItem); ok {
-			m.idInxMap[item.ID()] = i
+	offsetIdx, _ := m.list.ScrollPosition()
+	anchor := m.MessageItemAt(offsetIdx)
+	selected, _ := m.list.SelectedItem().(chat.MessageItem)
+	for i, msg := range m.messages {
+		if msg.ID() == target.ID() {
+			m.messages = append(m.messages[:i], m.messages[i+1:]...)
+			break
 		}
 	}
+	m.rebuildMessages()
+	m.restoreView(anchor, selected)
 }
 
 // RemoveStaleToolCalls removes the tool items of message messageID whose
@@ -894,11 +960,8 @@ func (m *Chat) RemoveMessage(id string) {
 // streamed. Only the live message is retried, so only the tail is scanned.
 func (m *Chat) RemoveStaleToolCalls(messageID string, keep []message.ToolCall) {
 	var stale []string
-	for i := m.list.Len() - 1; i >= 0; i-- {
-		item, ok := m.list.ItemAt(i).(chat.MessageItem)
-		if !ok {
-			break
-		}
+	for i := len(m.messages) - 1; i >= 0; i-- {
+		item := m.messages[i]
 		tool, isTool := item.(chat.ToolMessageItem)
 		switch {
 		case isTool && tool.MessageID() == messageID:
@@ -918,15 +981,7 @@ func (m *Chat) RemoveStaleToolCalls(messageID string, keep []message.ToolCall) {
 
 // MessageItem returns the message item with the given ID, or nil if not found.
 func (m *Chat) MessageItem(id string) chat.MessageItem {
-	idx, ok := m.idInxMap[id]
-	if !ok {
-		return nil
-	}
-	item, ok := m.list.ItemAt(idx).(chat.MessageItem)
-	if !ok {
-		return nil
-	}
-	return item
+	return m.messageByID[id]
 }
 
 // MessageItemAt returns the message item at index i, or nil if i is out of

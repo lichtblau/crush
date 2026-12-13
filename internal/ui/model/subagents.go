@@ -46,8 +46,8 @@ const subAgentIdleRetention = 5 * time.Minute
 // retires on the next render rather than exactly on the deadline.
 func (m *UI) subAgentStatuses() []chat.DispatchStatus {
 	var statuses []chat.DispatchStatus
-	for i := range m.chat.Len() {
-		item, ok := m.chat.MessageItemAt(i).(*chat.AgentToolMessageItem)
+	for _, msg := range m.chat.Messages() {
+		item, ok := msg.(*chat.AgentToolMessageItem)
 		if !ok {
 			continue
 		}

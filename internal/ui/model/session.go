@@ -265,12 +265,7 @@ func (m *UI) applyNestedTranscripts(msg nestedTranscriptsMsg) tea.Cmd {
 	events := m.sessionLoad.childEvents
 	m.finishSessionLoad()
 
-	items := make([]chat.MessageItem, 0, m.chat.Len())
-	for i := range m.chat.Len() {
-		if item := m.chat.MessageItemAt(i); item != nil {
-			items = append(items, item)
-		}
-	}
+	items := m.chat.Messages()
 	m.loadNestedToolCalls(items, msg.transcripts)
 	for _, item := range items {
 		if _, ok := item.(chat.NestedToolContainer); ok {
