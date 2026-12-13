@@ -169,7 +169,8 @@ type baseToolMessageItem struct {
 	// tools that have a capped width (e.x bash.. and others)
 	hasCappedWidth bool
 	// isCompact indicates this tool should render in compact mode.
-	isCompact bool
+	isCompact     bool
+	detailsHidden bool
 	// spinningFunc overrides the default: spin until a result or cancel.
 	spinningFunc SpinningFunc
 	// liveOutput is output streamed while the tool runs. It is display
@@ -373,6 +374,16 @@ func (t *baseToolMessageItem) SetCompact(compact bool) {
 	t.Bump()
 }
 
+func (t *baseToolMessageItem) SetDetailsVisible(visible bool) {
+	hidden := !visible
+	if t.detailsHidden == hidden {
+		return
+	}
+	t.detailsHidden = hidden
+	t.clearCache()
+	t.Bump()
+}
+
 // ID returns the unique identifier for this tool message item.
 func (t *baseToolMessageItem) ID() string {
 	return t.toolCall.ID
@@ -445,7 +456,7 @@ func (t *baseToolMessageItem) RawRender(width int) string {
 		t.renderedTimer = timer
 
 		// Prepend hook indicator if hooks ran for this tool call.
-		if t.result != nil {
+		if !t.detailsHidden && t.result != nil {
 			if hookLine := toolOutputHookIndicator(t.sty, t.result.Metadata, toolItemWidth); hookLine != "" {
 				content = hookLine + "\n\n" + content
 			}
@@ -470,7 +481,7 @@ func (t *baseToolMessageItem) renderTool(width int) string {
 	if t.result != nil && t.result.IsError && strings.TrimSpace(t.toolCall.Input) == "" {
 		width = cappedMessageWidth(width)
 		header := toolHeader(t.sty, t.computeStatus(), prettifyToolName(t.toolCall.Name), width, nil)
-		if t.isCompact {
+		if t.isCompact || t.detailsHidden {
 			return header
 		}
 		return joinToolParts(header, toolErrorContent(t.sty, t.result, width))
@@ -480,7 +491,7 @@ func (t *baseToolMessageItem) renderTool(width int) string {
 		Result:          t.result,
 		Anim:            t.anim,
 		ExpandedContent: t.expandedContent,
-		Compact:         t.isCompact,
+		Compact:         t.isCompact || t.detailsHidden,
 		IsSpinning:      t.isSpinning(),
 		Status:          t.computeStatus(),
 		Elapsed:         t.elapsed(),

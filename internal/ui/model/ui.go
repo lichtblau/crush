@@ -3882,6 +3882,11 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 			m.detailsOpen = !m.detailsOpen
 			m.updateLayoutAndSize()
 			return true
+		case key.Matches(msg, m.keyMap.Chat.ToggleConversationDetails):
+			if m.state == uiChat && m.hasSession() {
+				m.chat.ToggleConversationDetails()
+				return true
+			}
 		case key.Matches(msg, m.keyMap.Chat.ToggleSidebar):
 			if m.canToggleSidebar() {
 				cmds = append(cmds, m.toggleCompactMode())
@@ -4811,6 +4816,9 @@ func (m *UI) ShortHelp() []key.Binding {
 		if m.canToggleSidebar() {
 			binds = append(binds, k.Chat.ToggleSidebar)
 		}
+		if m.hasSession() {
+			binds = append(binds, k.Chat.ToggleConversationDetails)
+		}
 
 		switch m.focus {
 		case uiFocusEditor:
@@ -4937,7 +4945,7 @@ func (m *UI) FullHelp() [][]key.Binding {
 			k.ToggleYolo,
 		)
 		if hasSession {
-			mainBinds = append(mainBinds, k.Chat.NewSession, k.Chat.EndFollow)
+			mainBinds = append(mainBinds, k.Chat.NewSession, k.Chat.EndFollow, k.Chat.ToggleConversationDetails)
 		}
 		if m.canToggleSidebar() {
 			mainBinds = append(mainBinds, k.Chat.ToggleSidebar)

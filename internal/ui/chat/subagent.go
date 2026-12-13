@@ -34,6 +34,7 @@ type reportItem struct {
 	failed          bool
 	copyNotice      string
 	expandedContent bool
+	detailsHidden   bool
 	sty             *styles.Styles
 }
 
@@ -62,6 +63,16 @@ func (r *reportItem) ToggleExpanded() bool {
 	r.clearCache()
 	r.Bump()
 	return r.expandedContent
+}
+
+func (r *reportItem) SetDetailsVisible(visible bool) {
+	hidden := !visible
+	if r.detailsHidden == hidden {
+		return
+	}
+	r.detailsHidden = hidden
+	r.clearCache()
+	r.Bump()
 }
 
 // HandleMouseClick implements MouseClickable so clicks select this item.
@@ -138,6 +149,10 @@ func (s *SubAgentReportItem) RawRender(width int) string {
 	}
 	cappedWidth := cappedMessageWidth(width)
 	header := subagentHeader(s.sty, s.status(), "Subagent Report", s.label, s.model, cappedWidth, nil)
+	if s.detailsHidden {
+		s.setCachedRender(header, width, lipgloss.Height(header))
+		return header
+	}
 	bodyWidth := cappedWidth - toolBodyLeftPaddingTotal
 	// Already padded to sit under the header text.
 	body := toolOutputMarkdownContent(s.sty, s.output, bodyWidth, s.expandedContent)
@@ -163,6 +178,9 @@ func (j *JobReportItem) Render(width int) string { return j.render(j.RawRender, 
 func (j *JobReportItem) RawRender(width int) string {
 	cappedWidth := cappedMessageWidth(width)
 	header := toolHeader(j.sty, j.status(), jobReportName, cappedWidth, nil, jobTarget(j.sty, j.label))
+	if j.detailsHidden {
+		return header
+	}
 	// Shell output, which markdown would mangle.
 	body := toolOutputPlainContent(j.sty, j.output, cappedWidth-toolBodyLeftPaddingTotal, j.expandedContent)
 	return joinToolParts(header, body)

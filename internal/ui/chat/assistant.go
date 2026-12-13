@@ -199,6 +199,7 @@ type AssistantMessageItem struct {
 	anim              *anim.Anim
 	thinkingViewMode  thinkingViewMode
 	thinkingBoxHeight int // Tracks the rendered thinking box height for click detection.
+	detailsHidden     bool
 
 	// links indexes the OSC 8 hyperlink spans in the last rendered
 	// content, so a plain click on a link can open it in the browser.
@@ -318,6 +319,19 @@ func (a *AssistantMessageItem) SetTurnTimer(sessionID string) {
 	if a.turnTimer.set(sessionID) {
 		a.Bump()
 	}
+}
+
+func (a *AssistantMessageItem) SetDetailsVisible(visible bool) {
+	hidden := !visible
+	if a.detailsHidden == hidden {
+		return
+	}
+	a.detailsHidden = hidden
+	if hidden {
+		a.thinkingBoxHeight = 0
+	}
+	a.clearCache()
+	a.Bump()
 }
 
 // restyleAnim implements [animRestyler].
@@ -468,13 +482,14 @@ func (a *AssistantMessageItem) renderMessageContent(width int) (string, int) {
 	var messageParts []string
 	thinking := strings.TrimSpace(a.message.ReasoningContent().Thinking)
 	content := strings.TrimSpace(a.message.Content().Text)
+	showThinking := thinking != "" && !a.detailsHidden
 
-	if thinking != "" {
+	if showThinking {
 		messageParts = append(messageParts, a.cachedThinking(width))
 	}
 
 	if content != "" {
-		if thinking != "" {
+		if showThinking {
 			messageParts = append(messageParts, "")
 		}
 		messageParts = append(messageParts, a.cachedContent(width))

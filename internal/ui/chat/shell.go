@@ -37,6 +37,7 @@ type ShellItem struct {
 	output          strings.Builder
 	exitCode        int
 	expandedContent bool
+	detailsHidden   bool
 	xOffset         int
 	maxLineWidth    int            // computed during render, used to clamp xOffset
 	links           hyperlinkIndex // OSC 8 spans in the last render, for click-to-open
@@ -58,6 +59,7 @@ type shellBodyKey struct {
 	xOffset   int
 	focused   bool
 	expanded  bool
+	hidden    bool
 }
 
 // clearCache drops the cached renders, the pending body included.
@@ -233,6 +235,16 @@ func (s *ShellItem) ToggleExpanded() bool {
 	return s.expandedContent
 }
 
+func (s *ShellItem) SetDetailsVisible(visible bool) {
+	hidden := !visible
+	if s.detailsHidden == hidden {
+		return
+	}
+	s.detailsHidden = hidden
+	s.clearCache()
+	s.Bump()
+}
+
 func (s *ShellItem) RawRender(width int) string {
 	out := s.renderShell(width)
 	// Index hyperlink spans after the horizontal-scroll cut so the click
@@ -256,6 +268,7 @@ func (s *ShellItem) renderShell(width int) string {
 		xOffset:   s.xOffset,
 		focused:   s.focused,
 		expanded:  s.expandedContent,
+		hidden:    s.detailsHidden,
 	}
 	if s.pending && s.pendingBody != "" && s.pendingBodyKey == bodyKey {
 		return s.pendingBody + "\n" + s.anim.Render()
@@ -281,6 +294,13 @@ func (s *ShellItem) renderShell(width int) string {
 		}
 	} else if s.exitCode != 0 {
 		header += " " + s.sty.Messages.ShellExitCode.Render(fmt.Sprintf("(exit %d)", s.exitCode))
+	}
+
+	if s.detailsHidden {
+		if s.pending {
+			return header + "\n" + s.anim.Render()
+		}
+		return header
 	}
 
 	if s.output.Len() == 0 {

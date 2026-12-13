@@ -85,6 +85,10 @@ func sidebarScrollbarHideCmd(seq int) tea.Cmd {
 	})
 }
 
+type detailsVisibility interface {
+	SetDetailsVisible(bool)
+}
+
 // Chat represents the chat UI model that handles chat interactions and
 // messages.
 type Chat struct {
@@ -112,7 +116,8 @@ type Chat struct {
 
 	// follow is a flag to indicate whether the view should auto-scroll to
 	// bottom on new messages.
-	follow bool
+	follow        bool
+	detailsHidden bool
 
 	// drawCache memoizes the decoded form of the last list.Render output so
 	// repeat frames with byte-identical content skip the per-cell ANSI
@@ -411,6 +416,21 @@ func (m *Chat) Restyle() {
 	})
 }
 
+func (m *Chat) ToggleConversationDetails() {
+	m.detailsHidden = !m.detailsHidden
+	m.list.KeepScrollPosition(func() {
+		for i := range m.list.Len() {
+			m.applyDetailsVisibility(m.MessageItemAt(i))
+		}
+	})
+}
+
+func (m *Chat) applyDetailsVisibility(msg chat.MessageItem) {
+	if item, ok := msg.(detailsVisibility); ok {
+		item.SetDetailsVisible(!m.detailsHidden)
+	}
+}
+
 // SetMessages sets the chat messages to the provided list of message items.
 func (m *Chat) SetMessages(msgs ...chat.MessageItem) tea.Cmd {
 	m.idInxMap = make(map[string]int)
@@ -418,6 +438,7 @@ func (m *Chat) SetMessages(msgs ...chat.MessageItem) tea.Cmd {
 
 	items := make([]list.Item, len(msgs))
 	for i, msg := range msgs {
+		m.applyDetailsVisibility(msg)
 		m.idInxMap[msg.ID()] = i
 		// Register nested tool IDs for tools that contain nested tools.
 		if container, ok := msg.(chat.NestedToolContainer); ok {
@@ -446,6 +467,7 @@ func (m *Chat) AppendMessages(msgs ...chat.MessageItem) {
 	items := make([]list.Item, len(msgs))
 	indexOffset := m.list.Len()
 	for i, msg := range msgs {
+		m.applyDetailsVisibility(msg)
 		m.idInxMap[msg.ID()] = indexOffset + i
 		// Register nested tool IDs for tools that contain nested tools.
 		if container, ok := msg.(chat.NestedToolContainer); ok {
