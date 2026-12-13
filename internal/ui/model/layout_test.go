@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"charm.land/bubbles/v2/textarea"
 	"github.com/charmbracelet/crush/internal/config"
@@ -94,7 +95,11 @@ func TestChatHeaderStaysAboveSidebar(t *testing.T) {
 	u.com.Workspace = &testWorkspace{cfg: &config.Config{Options: &config.Options{}}}
 	u.session = &session.Session{ID: "header-test"}
 	screen := uv.NewScreenBuffer(120, 40)
+	u.header.clock = time.Date(2026, 12, 13, 9, 41, 0, 0, time.Local)
 	u.drawHeader(screen, wide.header)
+	if !strings.Contains(screen.Render(), "2026-12-13T09:41") {
+		t.Fatal("expected local ISO date and time in header")
+	}
 	if first := screen.CellAt(1, 0); first == nil || first.Content != "C" {
 		t.Fatalf("expected the wordmark to start after one cell, got %v", first)
 	}

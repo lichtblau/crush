@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"charm.land/x/nerdfont"
 	"github.com/charmbracelet/crush/internal/fsext"
@@ -33,12 +34,23 @@ type header struct {
 	com     *common.Common
 	width   int
 	compact bool
+	clock   time.Time
+}
+
+type headerClockMsg time.Time
+
+func headerClockTick() tea.Cmd {
+	now := time.Now()
+	return tea.Tick(now.Truncate(time.Minute).Add(time.Minute).Sub(now), func(t time.Time) tea.Msg {
+		return headerClockMsg(t)
+	})
 }
 
 // newHeader creates a new header model.
 func newHeader(com *common.Common) *header {
 	h := &header{
-		com: com,
+		com:   com,
+		clock: time.Now(),
 	}
 	h.refresh()
 	return h
@@ -102,7 +114,17 @@ func (h *header) drawHeader(
 	var b strings.Builder
 	b.WriteString(h.compactLogo)
 
-	availDetailWidth := width - leftPadding - rightPadding - lipgloss.Width(b.String()) - minHeaderDiags - diagToDetailsSpacing
+	clock := ""
+	clockWidth := 0
+	if !h.clock.IsZero() {
+		stamp := h.clock.Local().Format("2006-01-02T15:04")
+		if width >= leftPadding+rightPadding+lipgloss.Width(h.compactLogo)+minHeaderDiags+diagToDetailsSpacing+len(stamp)+1 {
+			clock = " " + t.Header.WorkingDir.Render(stamp)
+			clockWidth = lipgloss.Width(clock)
+		}
+	}
+
+	availDetailWidth := width - clockWidth - leftPadding - rightPadding - lipgloss.Width(b.String()) - minHeaderDiags - diagToDetailsSpacing
 	details := renderHeaderDetails(
 		h.com,
 		session,
@@ -118,7 +140,7 @@ func (h *header) drawHeader(
 		contextWindow,
 	)
 
-	remainingWidth := width -
+	remainingWidth := width - clockWidth -
 		lipgloss.Width(b.String()) -
 		lipgloss.Width(details) -
 		leftPadding -
@@ -133,6 +155,10 @@ func (h *header) drawHeader(
 	}
 
 	b.WriteString(details)
+	if clockWidth > 0 {
+		b.WriteString(strings.Repeat(" ", max(0, width-leftPadding-rightPadding-clockWidth-lipgloss.Width(b.String()))))
+		b.WriteString(clock)
+	}
 
 	view := uv.NewStyledString(
 		t.Header.Wrapper.Padding(0, rightPadding, 0, leftPadding).Render(b.String()),

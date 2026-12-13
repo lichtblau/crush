@@ -903,7 +903,7 @@ func (m *UI) Init() tea.Cmd {
 	cmds = append(cmds, m.fetchUsage(), m.usageTicker())
 	// The branch is shown from the first frame on, so read it now and keep
 	// polling for checkouts made outside Crush.
-	cmds = append(cmds, m.fetchGitBranch(), m.gitBranchTicker())
+	cmds = append(cmds, m.fetchGitBranch(), m.gitBranchTicker(), headerClockTick())
 	cmds = append(cmds, detectNerdFonts(m.com.Config().Options.TUI))
 	cmds = append(cmds, m.hyperCreditsTicker())
 	// Prime the memoized MCP state off-thread. There is deliberately no
@@ -1168,6 +1168,11 @@ func (m *UI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	}
 	switch msg := msg.(type) {
+	case headerClockMsg:
+		m.header.clock = time.Time(msg)
+		m.invalidateFrames()
+		cmds = append(cmds, headerClockTick())
+
 	case tea.EnvMsg:
 		// Is this Windows Terminal?
 		if !m.sendProgressBar {
