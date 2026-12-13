@@ -22,10 +22,10 @@ func renderPlain(t *testing.T, item MessageItem) []string {
 func TestSubagentReportAlignsWithHeader(t *testing.T) {
 	t.Parallel()
 	sty := styles.CharmtonePantera()
-	item := NewSubAgentReportItem(&sty, message.SubAgentReport{Label: "bjorn-date-impl", Model: "hyper/glm-5", Output: "All done."})
+	item := NewSubAgentReportItem(&sty, message.SubAgentReport{Label: "eowyn-date-impl", Model: "hyper/glm-5", Output: "All done."})
 	lines := renderPlain(t, item)
 
-	require.Contains(t, lines[0], "Subagent Report → Björn date-impl (model=hyper/glm-5)")
+	require.Contains(t, lines[0], "Subagent Report → Éowyn date-impl (model=hyper/glm-5)")
 	headerText := ansi.StringWidth(lines[0][:strings.Index(lines[0], "Subagent Report")])
 	body := lines[2]
 	require.Equal(t, headerText, len(body)-len(strings.TrimLeft(body, " ")), "body: %q", body)

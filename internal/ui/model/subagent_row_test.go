@@ -17,14 +17,14 @@ func TestSubAgentRowKeepsElapsedTimeWhenLabelIsLong(t *testing.T) {
 	u := newTestUI()
 	const width = 32
 	row := u.subAgentRow(chat.DispatchStatus{
-		Label:   "freddy-ysam-redteam-audit-with-a-very-long-tail",
+		Label:   "freya-review-with-a-very-long-tail",
 		Running: true,
 		Started: time.Now().Add(-42 * time.Second),
 	}, width)
 
 	plain := ansi.Strip(row)
 	require.LessOrEqual(t, lipgloss.Width(row), width)
-	require.Contains(t, plain, "Freddy")
+	require.Contains(t, plain, "Freya")
 	require.Contains(t, plain, "…")
 	require.Regexp(t, `\d+s$`, plain)
 }
