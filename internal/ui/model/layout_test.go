@@ -183,8 +183,8 @@ func TestGenerateLayout_HelpAndSidebarDoNotOverlap(t *testing.T) {
 				u.status.ToggleHelp()
 			}
 			l := u.generateLayout(120, 40)
-			if l.status.Max.X > l.sidebar.Min.X {
-				t.Fatalf("help ends at column %d, past the sidebar at %d", l.status.Max.X, l.sidebar.Min.X)
+			if l.status.Min.X != l.area.Min.X || l.status.Max.X != l.area.Max.X || l.sidebar.Max.Y > l.status.Min.Y {
+				t.Fatalf("expected a full-width status bar below the sidebar, got %v and %v", l.status, l.sidebar)
 			}
 			if l.sidebar.Max.Y != l.editor.Min.Y+1 {
 				t.Fatalf("sidebar ends at row %d, want it above the prompt at %d", l.sidebar.Max.Y, l.editor.Min.Y+1)
