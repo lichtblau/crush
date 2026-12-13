@@ -124,7 +124,7 @@ func (m *UI) lspInfo(width, maxItems int, isSection bool) string {
 
 	title := t.Resource.Heading.Render(ansi.Truncate("LSPs", width, "…"))
 	if isSection {
-		title = common.Section(t, title, width)
+		title = common.SidebarSection(t, title, width)
 	}
 	list := t.Resource.AdditionalText.Render("None")
 	if len(lsps) > 0 {

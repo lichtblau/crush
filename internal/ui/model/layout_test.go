@@ -108,6 +108,28 @@ func TestChatHeaderStaysAboveSidebar(t *testing.T) {
 	}
 }
 
+func TestTurboBlueSidebarPaintsLightSurface(t *testing.T) {
+	t.Parallel()
+	u := newTestUI()
+	u.session = &session.Session{ID: "sidebar-test"}
+	u.sidebarContent = u.com.Styles.Header.Diagonals.Render("A") + "\n" + common.SidebarSection(u.com.Styles, "LSPs", 8)
+	u.sidebarContentWidth = 8
+	u.sidebarContentHeight = 2
+	u.sidebarTotalLines = 2
+	screen := uv.NewScreenBuffer(10, 4)
+	u.drawSidebar(screen, screen.Bounds())
+	surface := u.com.Styles.Sidebar.Surface
+	if cell := screen.CellAt(1, 1); cell.Content != "A" || cell.Style.Fg != surface.GetForeground() {
+		t.Fatalf("expected dark text on the light sidebar, got %v", cell)
+	}
+	if title, rule := screen.CellAt(1, 2), screen.CellAt(6, 2); title.Style.Fg == rule.Style.Fg || title.Style.Fg == surface.GetForeground() || rule.Style.Fg == surface.GetForeground() {
+		t.Fatalf("expected distinct sidebar title and divider colors, got %v and %v", title, rule)
+	}
+	if cell := screen.CellAt(9, 3); cell.Style.Bg != surface.GetBackground() {
+		t.Fatalf("expected sidebar fill to extend through empty space, got %v", cell)
+	}
+}
+
 func TestGenerateLayout_HelpAndSidebarDoNotOverlap(t *testing.T) {
 	t.Parallel()
 

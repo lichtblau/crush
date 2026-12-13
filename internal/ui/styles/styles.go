@@ -288,6 +288,9 @@ type Styles struct {
 
 	// Sidebar
 	Sidebar struct {
+		Surface      lipgloss.Style
+		SectionTitle lipgloss.Style
+		SectionLine  lipgloss.Style
 		SessionTitle lipgloss.Style // Current session title at top of sidebar
 		WorkingDir   lipgloss.Style // Working directory path (PrettyPath)
 	}

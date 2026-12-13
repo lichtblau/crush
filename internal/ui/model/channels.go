@@ -18,7 +18,7 @@ func (m *UI) channelsInfo(items []channelStatusItem, width, maxItems int, isSect
 
 	title := t.Resource.Heading.Render(ansi.Truncate("Channels", width, "…"))
 	if isSection {
-		title = common.Section(t, title, width)
+		title = common.SidebarSection(t, title, width)
 	}
 
 	if len(items) == 0 {

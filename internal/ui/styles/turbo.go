@@ -60,6 +60,10 @@ func turboBlueOverrides(s Styles) Styles {
 	s.Terminal.Border = s.Terminal.Border.BorderStyle(square)
 	s.Terminal.BorderFocused = s.Terminal.BorderFocused.BorderStyle(double)
 
+	s.Sidebar.Surface = lipgloss.NewStyle().Background(lipgloss.Color("#eeeae8")).Foreground(opts.onPrimary).Padding(1)
+	s.Sidebar.SessionTitle = s.Sidebar.SessionTitle.Foreground(lipgloss.Color("#23368a")).Bold(true)
+	s.Sidebar.SectionTitle = lipgloss.NewStyle().Foreground(lipgloss.Color("#6f2449")).Bold(true)
+	s.Sidebar.SectionLine = lipgloss.NewStyle().Foreground(lipgloss.Color("#356b70"))
 	s.Header.Wrapper = s.Header.Wrapper.Background(lipgloss.Color("#00505c"))
 	s.Header.Diagonals = s.Header.Diagonals.Foreground(lipgloss.Color("#70c7cb"))
 	s.Help.ShortKey = s.Help.ShortKey.Foreground(opts.secondary)

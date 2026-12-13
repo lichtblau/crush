@@ -255,6 +255,17 @@ func Status(t *styles.Styles, opts StatusOpts, width int) string {
 // Section renders a section header with a title and a horizontal line filling
 // the remaining width.
 func Section(t *styles.Styles, text string, width int, info ...string) string {
+	return section(t.Section.Title, t.Section.Line, text, width, info...)
+}
+
+func SidebarSection(t *styles.Styles, text string, width int) string {
+	if t.Sidebar.Surface.GetBackground() == (lipgloss.NoColor{}) {
+		return Section(t, text, width)
+	}
+	return section(t.Sidebar.SectionTitle, t.Sidebar.SectionLine, text, width)
+}
+
+func section(title, rule lipgloss.Style, text string, width int, info ...string) string {
 	char := styles.SectionSeparator
 	length := lipgloss.Width(text) + 1
 	remainingWidth := width - length
@@ -268,9 +279,9 @@ func Section(t *styles.Styles, text string, width int, info ...string) string {
 		}
 	}
 
-	text = t.Section.Title.Render(text)
+	text = title.Render(text)
 	if remainingWidth > 0 {
-		text = text + " " + t.Section.Line.Render(strings.Repeat(char, remainingWidth)) + infoText
+		text = text + " " + rule.Render(strings.Repeat(char, remainingWidth)) + infoText
 	}
 	return text
 }

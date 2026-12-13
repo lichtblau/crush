@@ -178,6 +178,13 @@ func badgeInk(fill, ink, alt color.Color) color.Color {
 	return alt
 }
 
+func ReadableInk(background, foreground, fallback color.Color) color.Color {
+	if foreground != nil && wcagContrast(background, foreground) >= 4.5 {
+		return foreground
+	}
+	return fallback
+}
+
 // legibleBadges picks the text of the badges filled with primary (the plan
 // mode badge, the question prompt icon, the file picker selection and the
 // markdown H1) and of the plan banner with [badgeInk], with onPrimary as

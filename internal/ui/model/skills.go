@@ -47,7 +47,7 @@ func (m *UI) skillsInfo(width, maxItems int, isSection bool) string {
 
 	title := t.Resource.Heading.Render(ansi.Truncate("Skills", width, "…"))
 	if isSection {
-		title = common.Section(t, title, width)
+		title = common.SidebarSection(t, title, width)
 	}
 
 	items := m.skillStatusItems()

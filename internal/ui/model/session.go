@@ -496,7 +496,7 @@ func (m *UI) filesInfo(cwd string, width, maxItems int, isSection bool) string {
 
 	title := t.Files.SectionTitle.Render(ansi.Truncate("Modified Files", width, "…"))
 	if isSection {
-		title = common.Section(t, "Modified Files", width)
+		title = common.SidebarSection(t, "Modified Files", width)
 	}
 	list := t.Files.EmptyMessage.Render("None")
 	var filesWithChanges []SessionFile

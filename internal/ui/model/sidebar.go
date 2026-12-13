@@ -111,8 +111,9 @@ func (m *UI) updateSidebarScrollState() {
 	}
 
 	t := m.com.Styles
-	width := m.layout.sidebar.Dx()
-	height := m.layout.sidebar.Dy()
+	inner := sidebarInnerArea(m.layout.sidebar, t.Sidebar.Surface)
+	width := inner.Dx()
+	height := inner.Dy()
 
 	contentWidth := max(width-2, 1)
 
@@ -182,6 +183,14 @@ func (m *UI) updateSidebarScrollState() {
 	}
 }
 
+func sidebarInnerArea(area image.Rectangle, surface lipgloss.Style) image.Rectangle {
+	area.Min.X = min(area.Max.X, area.Min.X+surface.GetPaddingLeft())
+	area.Min.Y = min(area.Max.Y, area.Min.Y+surface.GetPaddingTop())
+	area.Max.X = max(area.Min.X, area.Max.X-surface.GetPaddingRight())
+	area.Max.Y = max(area.Min.Y, area.Max.Y-surface.GetPaddingBottom())
+	return area
+}
+
 // drawSidebar renders the chat sidebar with a
 // virtual-scrolling content area with an auto-hiding scrollbar. While the
 // sidebar is focused, the scrollbar stays visible.
@@ -190,6 +199,8 @@ func (m *UI) drawSidebar(scr uv.Screen, area uv.Rectangle) {
 		return
 	}
 
+	surface := m.com.Styles.Sidebar.Surface
+	inner := sidebarInnerArea(area, surface)
 	contentWidth := m.sidebarContentWidth
 	contentHeight := m.sidebarContentHeight
 	totalLines := m.sidebarTotalLines
@@ -210,17 +221,37 @@ func (m *UI) drawSidebar(scr uv.Screen, area uv.Rectangle) {
 			MaxWidth(contentWidth).
 			MaxHeight(contentHeight).
 			Render(visibleStr),
-	).Draw(scr, area)
+	).Draw(scr, inner)
 
 	// Draw scrollbar in the reserved column.
 	if scrollbarVisible {
 		scrollbar := common.Scrollbar(m.com.Styles, contentHeight, totalLines, contentHeight, m.sidebarOffset)
 		if scrollbar != "" {
 			scrollbarArea := image.Rectangle{
-				Min: image.Point{X: area.Max.X - 1, Y: area.Min.Y},
-				Max: image.Point{X: area.Max.X, Y: area.Max.Y},
+				Min: image.Point{X: inner.Max.X - 1, Y: inner.Min.Y},
+				Max: image.Point{X: inner.Max.X, Y: inner.Max.Y},
 			}
 			uv.NewStyledString(scrollbar).Draw(scr, scrollbarArea)
+		}
+	}
+	background := surface.GetBackground()
+	if background == (lipgloss.NoColor{}) {
+		return
+	}
+	area = area.Intersect(scr.Bounds())
+	for row := area.Min.Y; row < area.Max.Y; row++ {
+		for column := area.Min.X; column < area.Max.X; column++ {
+			cell := scr.CellAt(column, row)
+			painted := uv.Cell{Content: " ", Width: 1}
+			if cell != nil && !cell.IsZero() {
+				painted = *cell
+			}
+			if painted.Style.Bg == nil {
+				painted.Style.Bg = background
+				painted.Style.Fg = styles.ReadableInk(background, painted.Style.Fg, surface.GetForeground())
+			}
+			scr.SetCell(column, row, &painted)
+			column += max(0, painted.Width-1)
 		}
 	}
 }

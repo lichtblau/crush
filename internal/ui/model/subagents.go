@@ -120,7 +120,7 @@ func (m *UI) subAgentsInfo(statuses []chat.DispatchStatus, width, maxItems int, 
 	t := m.com.Styles
 	title := t.Resource.Heading.Render(ansi.Truncate("Subagents", width, "…"))
 	if isSection {
-		title = common.Section(t, title, width)
+		title = common.SidebarSection(t, title, width)
 	}
 
 	rows := make([]string, 0, len(statuses))
