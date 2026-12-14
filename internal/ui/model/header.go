@@ -2,6 +2,7 @@ package model
 
 import (
 	"fmt"
+	"math"
 	"strings"
 	"time"
 
@@ -25,6 +26,19 @@ const (
 	rightPadding         = 1
 	diagToDetailsSpacing = 1 // space between diagonal pattern and details section
 )
+
+func renderHeaderDiagonals(width int, used, contextWindow int64, fill, track lipgloss.Style) string {
+	if width <= 0 {
+		return ""
+	}
+	fillWidth := 0
+	if used > 0 && contextWindow > 0 {
+		ratio := min(1, float64(used)/float64(contextWindow))
+		fillWidth = min(width, max(1, int(math.Ceil(ratio*float64(width)))))
+	}
+	return fill.Render(strings.Repeat(headerDiag, fillWidth)) +
+		track.Render(strings.Repeat(headerDiag, width-fillWidth))
+}
 
 type header struct {
 	// cached logo and compact logo
@@ -148,8 +162,13 @@ func (h *header) drawHeader(
 		diagToDetailsSpacing
 
 	if remainingWidth > 0 {
-		b.WriteString(t.Header.Diagonals.Render(
-			strings.Repeat(headerDiag, max(minHeaderDiags, remainingWidth)),
+		diagCount := max(minHeaderDiags, remainingWidth)
+		b.WriteString(renderHeaderDiagonals(
+			diagCount,
+			session.CompletionTokens+session.PromptTokens,
+			contextWindow,
+			t.Header.Diagonals,
+			t.Header.DiagonalsTrack,
 		))
 		b.WriteString(" ")
 	}

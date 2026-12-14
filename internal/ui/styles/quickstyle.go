@@ -807,6 +807,7 @@ func quickStyle(o quickStyleOpts) Styles {
 
 	s.Header.Charm = base.Foreground(o.secondary)
 	s.Header.Diagonals = base.Foreground(o.primary)
+	s.Header.DiagonalsTrack = base.Foreground(o.fgMostSubtle)
 	s.Header.Percentage = muted
 	s.Header.HypercreditIcon = base.Foreground(o.secondary)
 	s.Header.Keystroke = muted
