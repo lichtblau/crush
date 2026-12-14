@@ -32,6 +32,9 @@ type fakeASOpts struct {
 	refreshToken   string // refresh_token returned by /token
 	tokenExpiresIn int    // expires_in returned by /token (0 => 3600)
 	failRegister   bool   // make /register return 500 (server has no DCR)
+	cimdSupported  bool
+	registerCalls  *atomic.Int64
+	tokenClientID  *string
 	// issSupported advertises RFC 9207: the server promises to name itself
 	// in the authorization response, and the SDK rejects the authorization
 	// if no issuer comes back.
@@ -74,9 +77,16 @@ func newFakeAS(t *testing.T, opts fakeASOpts) (base, mcpURL string) {
 		if opts.issSupported {
 			meta["authorization_response_iss_parameter_supported"] = true
 		}
+		if opts.cimdSupported {
+			meta["client_id_metadata_document_supported"] = true
+			meta["token_endpoint_auth_methods_supported"] = []string{"none"}
+		}
 		writeJSON(w, meta)
 	})
 	mux.HandleFunc("/register", func(w http.ResponseWriter, r *http.Request) {
+		if opts.registerCalls != nil {
+			opts.registerCalls.Add(1)
+		}
 		if opts.failRegister {
 			http.Error(w, "registration not supported", http.StatusInternalServerError)
 			return
@@ -88,6 +98,13 @@ func newFakeAS(t *testing.T, opts fakeASOpts) (base, mcpURL string) {
 	})
 	mux.HandleFunc("/token", func(w http.ResponseWriter, r *http.Request) {
 		_ = r.ParseForm()
+		if opts.tokenClientID != nil {
+			*opts.tokenClientID = r.Form.Get("client_id")
+		}
+		if opts.cimdSupported && r.Form.Get("client_id") == "" {
+			http.Error(w, "client_id required", http.StatusUnauthorized)
+			return
+		}
 		access := opts.accessToken
 		if r.Form.Get("grant_type") == "refresh_token" && opts.refreshedToken != "" {
 			access = opts.refreshedToken
@@ -184,7 +201,7 @@ func TestHandler_FreshAuthorize(t *testing.T) {
 		mu.Lock()
 		saved = tok
 		mu.Unlock()
-	}, true, 0)
+	}, true, 0, "")
 	require.NoError(t, err)
 	t.Cleanup(h.Close)
 	h.openURL = browserRedirect("fresh-code")
@@ -208,22 +225,82 @@ func TestHandler_FreshAuthorize(t *testing.T) {
 	require.Equal(t, base+"/token", saved.Client.TokenURL)
 }
 
+func TestHandler_ClientIDMetadataDocument(t *testing.T) {
+	tests := []struct {
+		name        string
+		metadataURL string
+		want        string
+	}{
+		{name: "default", want: defaultClientMetadataDocumentURL},
+		{name: "override", metadataURL: "https://client.example.com/oauth/client.json", want: "https://client.example.com/oauth/client.json"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var registerCalls atomic.Int64
+			var tokenClientID string
+			base, mcpURL := newFakeAS(t, fakeASOpts{
+				accessToken:   "cimd-access",
+				refreshToken:  "cimd-refresh",
+				cimdSupported: true,
+				registerCalls: &registerCalls,
+				tokenClientID: &tokenClientID,
+			})
+
+			var saved *oauth.Token
+			h, err := NewHandler("test", mcpURL, nil, nil, func(tok *oauth.Token) {
+				saved = tok
+			}, true, 0, tc.metadataURL)
+			require.NoError(t, err)
+			t.Cleanup(h.Close)
+
+			redirect := browserRedirect("cimd-code")
+			var authorizationClientID string
+			h.openURL = func(rawAuthURL string) error {
+				u, err := url.Parse(rawAuthURL)
+				if err != nil {
+					return err
+				}
+				authorizationClientID = u.Query().Get("client_id")
+				return redirect(rawAuthURL)
+			}
+
+			require.NoError(t, authorizeWith401(t, h, base, mcpURL))
+			require.Equal(t, tc.want, authorizationClientID)
+			require.Equal(t, tc.want, tokenClientID)
+			require.Zero(t, registerCalls.Load(), "CIMD must not use dynamic client registration")
+			require.NotNil(t, saved)
+			require.NotNil(t, saved.Client)
+			require.Equal(t, tc.want, saved.Client.ClientID)
+			require.Equal(t, "cimd-access", saved.AccessToken)
+		})
+	}
+}
+
+func TestHandler_RejectsInsecureClientMetadataDocument(t *testing.T) {
+	h, err := NewHandler("test", "https://mcp.example.com/mcp", nil, nil, nil, false, 0, "http://client.example.com/oauth/client.json")
+	require.ErrorContains(t, err, "non-root HTTPS URL")
+	require.Nil(t, h)
+}
+
 // TestHandler_PreregisteredClientSkipsDCR proves that a configured client is
 // used even when the server does not support dynamic client registration
 // (as with GitHub or Slack): the flow authorizes without ever calling
 // /register successfully.
 func TestHandler_PreregisteredClientSkipsDCR(t *testing.T) {
+	var tokenClientID string
 	base, mcpURL := newFakeAS(t, fakeASOpts{
-		accessToken:  "prereg-access",
-		refreshToken: "prereg-refresh",
-		failRegister: true, // server rejects DCR
+		accessToken:   "prereg-access",
+		refreshToken:  "prereg-refresh",
+		failRegister:  true, // server rejects DCR
+		cimdSupported: true,
+		tokenClientID: &tokenClientID,
 	})
 
 	preregistered := &oauth.OAuthClient{ClientID: "configured-client"}
 	var saved *oauth.Token
 	h, err := NewHandler("test", mcpURL, nil, preregistered, func(tok *oauth.Token) {
 		saved = tok
-	}, true, 0)
+	}, true, 0, "")
 	require.NoError(t, err)
 	t.Cleanup(h.Close)
 	h.openURL = browserRedirect("prereg-code")
@@ -237,6 +314,7 @@ func TestHandler_PreregisteredClientSkipsDCR(t *testing.T) {
 	require.Equal(t, "prereg-access", tok.AccessToken)
 	require.NotNil(t, saved)
 	require.Equal(t, "configured-client", saved.Client.ClientID)
+	require.Equal(t, "configured-client", tokenClientID)
 }
 
 // TestHandler_RestoreSkipsBrowser proves a restored, unexpired token is used
@@ -255,7 +333,7 @@ func TestHandler_RestoreSkipsBrowser(t *testing.T) {
 		},
 	}
 
-	h, err := NewHandler("test", mcpURL, saved, nil, func(*oauth.Token) {}, false, 0)
+	h, err := NewHandler("test", mcpURL, saved, nil, func(*oauth.Token) {}, false, 0, "")
 	require.NoError(t, err)
 	t.Cleanup(h.Close)
 	h.openURL = func(string) error {
@@ -300,7 +378,7 @@ func TestHandler_RefreshPersists(t *testing.T) {
 		mu.Lock()
 		saver = tok
 		mu.Unlock()
-	}, false, 0)
+	}, false, 0, "")
 	require.NoError(t, err)
 	t.Cleanup(h.Close)
 	h.openURL = func(string) error {
@@ -383,7 +461,7 @@ func TestSavingTokenSource_NilInputs(t *testing.T) {
 // as an authorization failure rather than a captured token.
 func TestHandler_AuthorizeError(t *testing.T) {
 	base, mcpURL := newFakeAS(t, fakeASOpts{clientID: "c", accessToken: "a"})
-	h, err := NewHandler("test", mcpURL, nil, nil, func(*oauth.Token) {}, true, 0)
+	h, err := NewHandler("test", mcpURL, nil, nil, func(*oauth.Token) {}, true, 0, "")
 	require.NoError(t, err)
 	t.Cleanup(h.Close)
 
@@ -414,7 +492,7 @@ func TestHandler_AuthorizeError(t *testing.T) {
 // ErrInteractiveAuthRequired so the caller can surface a needs-auth state.
 func TestHandler_BackgroundAuthorizeRefused(t *testing.T) {
 	base, mcpURL := newFakeAS(t, fakeASOpts{clientID: "c", accessToken: "a"})
-	h, err := NewHandler("test", mcpURL, nil, nil, func(*oauth.Token) {}, false, 0)
+	h, err := NewHandler("test", mcpURL, nil, nil, func(*oauth.Token) {}, false, 0, "")
 	require.NoError(t, err)
 	t.Cleanup(h.Close)
 	h.openURL = func(string) error {
@@ -432,7 +510,7 @@ func TestHandler_BackgroundAuthorizeRefused(t *testing.T) {
 // returned restore function re-enables the browser.
 func TestHandler_BrowserSuppressed(t *testing.T) {
 	base, mcpURL := newFakeAS(t, fakeASOpts{clientID: "c", accessToken: "a"})
-	h, err := NewHandler("test", mcpURL, nil, nil, func(*oauth.Token) {}, true, 0)
+	h, err := NewHandler("test", mcpURL, nil, nil, func(*oauth.Token) {}, true, 0, "")
 	require.NoError(t, err)
 	t.Cleanup(h.Close)
 
@@ -668,7 +746,7 @@ func TestHandler_PassesIssuerThrough(t *testing.T) {
 		accessToken:  "a",
 		issSupported: true,
 	})
-	h, err := NewHandler("test", mcpURL, nil, nil, func(*oauth.Token) {}, true, 0)
+	h, err := NewHandler("test", mcpURL, nil, nil, func(*oauth.Token) {}, true, 0, "")
 	require.NoError(t, err)
 	t.Cleanup(h.Close)
 
@@ -694,7 +772,7 @@ func TestHandler_RejectsWrongIssuer(t *testing.T) {
 		accessToken:  "a",
 		issSupported: true,
 	})
-	h, err := NewHandler("test", mcpURL, nil, nil, func(*oauth.Token) {}, true, 0)
+	h, err := NewHandler("test", mcpURL, nil, nil, func(*oauth.Token) {}, true, 0, "")
 	require.NoError(t, err)
 	t.Cleanup(h.Close)
 
@@ -749,7 +827,7 @@ func TestConnect_OneLoginOpensOneTab(t *testing.T) {
 	})
 	endpoint := newFakeMCP(t, authServer)
 
-	h, err := NewHandler("test", endpoint, nil, nil, func(*oauth.Token) {}, true, 0)
+	h, err := NewHandler("test", endpoint, nil, nil, func(*oauth.Token) {}, true, 0, "")
 	require.NoError(t, err)
 	t.Cleanup(h.Close)
 

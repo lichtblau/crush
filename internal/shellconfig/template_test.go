@@ -18,7 +18,7 @@ func TestTemplateFieldsSurviveExpansion(t *testing.T) {
 
 	result := loadScript(t, `provider add p --api-key "$V" --base-url "$V" --extra-header H "$V"
 mcp add m --command "$V" --args "$V" --env E "$V" --url "$V" --header H "$V" \
-  --oauth-client-id "$V" --oauth-client-secret "$V"
+  --oauth-client-id "$V" --oauth-client-secret "$V" --oauth-client-metadata-url "$V"
 lsp add l --command "$V" --args "$V" --env E "$V"`)
 
 	p := result["providers"].(map[string]any)["p"].(map[string]any)
@@ -26,19 +26,20 @@ lsp add l --command "$V" --args "$V" --env E "$V"`)
 	l := result["lsp"].(map[string]any)["l"].(map[string]any)
 
 	fields := map[string]any{
-		"provider api_key":        p["api_key"],
-		"provider base_url":       p["base_url"],
-		"provider extra_headers":  p["extra_headers"].(map[string]any)["H"],
-		"mcp command":             m["command"],
-		"mcp args":                m["args"].([]any)[0],
-		"mcp env":                 m["env"].(map[string]any)["E"],
-		"mcp url":                 m["url"],
-		"mcp headers":             m["headers"].(map[string]any)["H"],
-		"mcp oauth_client_id":     m["oauth_client_id"],
-		"mcp oauth_client_secret": m["oauth_client_secret"],
-		"lsp command":             l["command"],
-		"lsp args":                l["args"].([]any)[0],
-		"lsp env":                 l["env"].(map[string]any)["E"],
+		"provider api_key":              p["api_key"],
+		"provider base_url":             p["base_url"],
+		"provider extra_headers":        p["extra_headers"].(map[string]any)["H"],
+		"mcp command":                   m["command"],
+		"mcp args":                      m["args"].([]any)[0],
+		"mcp env":                       m["env"].(map[string]any)["E"],
+		"mcp url":                       m["url"],
+		"mcp headers":                   m["headers"].(map[string]any)["H"],
+		"mcp oauth_client_id":           m["oauth_client_id"],
+		"mcp oauth_client_secret":       m["oauth_client_secret"],
+		"mcp oauth_client_metadata_url": m["oauth_client_metadata_url"],
+		"lsp command":                   l["command"],
+		"lsp args":                      l["args"].([]any)[0],
+		"lsp env":                       l["env"].(map[string]any)["E"],
 	}
 	for name, stored := range fields {
 		got, err := shell.ExpandValue(t.Context(), stored.(string), nil)

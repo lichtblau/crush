@@ -1,0 +1,18 @@
+{
+  "client_id": "https://crush.charm.land/oauth/client.json",
+  "client_name": "Crush",
+  "client_uri": "https://crush.charm.land",
+  "application_type": "native",
+  "redirect_uris": [
+    "http://localhost/callback",
+    "http://127.0.0.1/callback"
+  ],
+  "grant_types": [
+    "authorization_code",
+    "refresh_token"
+  ],
+  "response_types": [
+    "code"
+  ],
+  "token_endpoint_auth_method": "none"
+}

@@ -279,6 +279,8 @@ type MCPConfig struct {
 	// expansion, so $VAR and $(cmd) work.
 	OAuthClientSecret string `json:"oauth_client_secret,omitempty" jsonschema:"description=Pre-registered OAuth client secret paired with oauth_client_id"`
 
+	OAuthClientMetadataURL string `json:"oauth_client_metadata_url,omitempty" jsonschema:"description=HTTPS URL of the OAuth Client ID Metadata Document used for MCP CIMD authentication"`
+
 	// OAuthCallbackPort pins the localhost port used for the OAuth
 	// redirect listener. Set this when the OAuth provider requires an
 	// exact-match callback URL (e.g. GitHub OAuth Apps). When omitted,

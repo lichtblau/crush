@@ -531,6 +531,28 @@ func TestCreateSession_ResolutionFailureUpdatesState(t *testing.T) {
 			},
 			wantErrContains: "header Authorization",
 		},
+		{
+			name:    "http oauth metadata URL failure",
+			mcpName: "test-http-oauth-metadata-fail",
+			cfg: config.MCPConfig{
+				Type:                   config.MCPHttp,
+				URL:                    "https://mcp.example.com/api",
+				OAuth:                  true,
+				OAuthClientMetadataURL: "$(false)",
+			},
+			wantErrContains: "oauth_client_metadata_url",
+		},
+		{
+			name:    "sse oauth metadata URL failure",
+			mcpName: "test-sse-oauth-metadata-fail",
+			cfg: config.MCPConfig{
+				Type:                   config.MCPSSE,
+				URL:                    "https://mcp.example.com/events",
+				OAuth:                  true,
+				OAuthClientMetadataURL: "$(false)",
+			},
+			wantErrContains: "oauth_client_metadata_url",
+		},
 	}
 
 	for _, tc := range tests {

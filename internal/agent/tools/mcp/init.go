@@ -1342,9 +1342,15 @@ func createTransport(ctx context.Context, cfg *config.ConfigStore, name string, 
 				}
 			}
 
+			clientMetadataURL, err := resolver.ResolveValue(m.OAuthClientMetadataURL)
+			if err != nil {
+				return nil, nil, fmt.Errorf("oauth_client_metadata_url: %w", err)
+			}
+			clientMetadataURL = strings.TrimSpace(clientMetadataURL)
+
 			// Normalize trailing slash for PRM discovery compatibility.
 			normalizedURL := strings.TrimSuffix(url, "/")
-			oauthHandler, oauthErr := mcpoauth.NewHandler(name, normalizedURL, m.OAuthToken, preregistered, tokenSaver, mcpoauth.IsInteractive(ctx), m.OAuthCallbackPort)
+			oauthHandler, oauthErr := mcpoauth.NewHandler(name, normalizedURL, m.OAuthToken, preregistered, tokenSaver, mcpoauth.IsInteractive(ctx), m.OAuthCallbackPort, clientMetadataURL)
 			if oauthErr != nil {
 				return nil, nil, fmt.Errorf("failed to create OAuth handler for mcp %q: %w", name, oauthErr)
 			}
@@ -1413,9 +1419,15 @@ func createTransport(ctx context.Context, cfg *config.ConfigStore, name string, 
 				}
 			}
 
+			clientMetadataURL, err := resolver.ResolveValue(m.OAuthClientMetadataURL)
+			if err != nil {
+				return nil, nil, fmt.Errorf("oauth_client_metadata_url: %w", err)
+			}
+			clientMetadataURL = strings.TrimSpace(clientMetadataURL)
+
 			// Normalize trailing slash for PRM discovery compatibility.
 			normalizedURL := strings.TrimSuffix(url, "/")
-			handler, oauthErr := mcpoauth.NewHandler(name, normalizedURL, m.OAuthToken, preregistered, tokenSaver, mcpoauth.IsInteractive(ctx), m.OAuthCallbackPort)
+			handler, oauthErr := mcpoauth.NewHandler(name, normalizedURL, m.OAuthToken, preregistered, tokenSaver, mcpoauth.IsInteractive(ctx), m.OAuthCallbackPort, clientMetadataURL)
 			if oauthErr != nil {
 				return nil, nil, fmt.Errorf("failed to create OAuth handler for mcp %q: %w", name, oauthErr)
 			}

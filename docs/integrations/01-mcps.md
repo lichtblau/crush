@@ -85,6 +85,18 @@ authorization-code flow instead of a static `Authorization` header. Set
 }
 ```
 
+##### Client ID Metadata Documents
+
+When the authorization server supports Client ID Metadata Documents (CIMD),
+Crush identifies itself as `https://crush.charm.land/oauth/client.json` instead
+of dynamically registering a new client. The document declares Crush's public
+native-client profile and localhost callback. Servers without CIMD support fall
+back to dynamic client registration automatically.
+
+Set `oauth_client_metadata_url` (or `--oauth-client-metadata-url` in `crushrc`)
+to use a different document. The URL must be a non-root HTTPS URL, and the
+document's `client_id` must match it exactly.
+
 ##### Pre-registered clients
 
 Some servers (GitHub, Slack) don't support dynamic client registration.
@@ -106,10 +118,11 @@ credentials directly. All values support shell expansion:
 }
 ```
 
-When `oauth_client_id` is set, Crush skips dynamic client registration
-and authenticates as the specified client. When omitted, Crush attempts
-dynamic registration automatically (works with Linear, Notion, and other
-servers that support RFC 7591).
+When `oauth_client_id` is set, Crush skips both CIMD and dynamic client
+registration and authenticates as the specified client. When omitted, Crush
+uses CIMD when available and otherwise attempts dynamic registration
+automatically (works with Linear, Notion, and other servers that support RFC
+7591).
 
 #### Sessionless servers
 

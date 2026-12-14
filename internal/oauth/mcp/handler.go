@@ -52,6 +52,8 @@ func IsInteractive(ctx context.Context) bool {
 // re-registering clients.
 const callbackPath = "/callback"
 
+const defaultClientMetadataDocumentURL = "https://crush.charm.land/oauth/client.json"
+
 // callbackPorts are the localhost ports tried, in order, for the OAuth
 // redirect listener. The first available one is used.
 var callbackPorts = []int{
@@ -104,10 +106,11 @@ var _ auth.OAuthHandler = (*Handler)(nil)
 // captured client registration are injected so the SDK can use and
 // silently refresh them without a browser round-trip. preregistered, if
 // set, supplies an explicit OAuth client for servers that do not support
-// dynamic client registration. onTokenRefresh is called whenever a token
-// is obtained or refreshed so the caller can persist it. interactive
-// permits the browser flow; pass false for background connections
-// (startup) so a bad token never opens a browser.
+// dynamic client registration. clientMetadataURL overrides Crush's default
+// Client ID Metadata Document unless preregistered is set. onTokenRefresh is
+// called whenever a token is obtained or refreshed so the caller can persist
+// it. interactive permits the browser flow; pass false for background
+// connections (startup) so a bad token never opens a browser.
 func NewHandler(
 	serverName string,
 	serverURL string,
@@ -116,6 +119,7 @@ func NewHandler(
 	onTokenRefresh func(*oauth.Token),
 	interactive bool,
 	callbackPort int,
+	clientMetadataURL string,
 ) (*Handler, error) {
 	receiver := &callbackReceiver{
 		serverName: serverName,
@@ -177,11 +181,20 @@ func NewHandler(
 		}), nil
 	}
 
+	if clientMetadataURL == "" {
+		clientMetadataURL = defaultClientMetadataDocumentURL
+	}
+	var clientIDMetadataDocument *auth.ClientIDMetadataDocumentConfig
+	if preregistered == nil || preregistered.ClientID == "" {
+		clientIDMetadataDocument = &auth.ClientIDMetadataDocumentConfig{URL: clientMetadataURL}
+	}
+
 	cfg := &auth.AuthorizationCodeHandlerConfig{
-		RedirectURL:              redirectURL,
-		AuthorizationCodeFetcher: receiver.fetchAuthorizationCode,
-		RequestRefreshToken:      true,
-		NewTokenSource:           newTokenSource,
+		RedirectURL:                    redirectURL,
+		AuthorizationCodeFetcher:       receiver.fetchAuthorizationCode,
+		RequestRefreshToken:            true,
+		NewTokenSource:                 newTokenSource,
+		ClientIDMetadataDocumentConfig: clientIDMetadataDocument,
 		// Some servers (e.g. Sentry) send the RFC 9207 iss parameter
 		// without advertising it in their metadata. Accept a matching
 		// unadvertised iss instead of failing the flow.
