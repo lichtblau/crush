@@ -35,7 +35,8 @@ func TestSSHTouchWarningLastsUntilTouchLands(t *testing.T) {
 	ui.handleSSHPrompt(sshaskpass.PromptRequest{ID: "t", Prompt: "Confirm user presence for key ED25519-SK"})
 	require.False(t, responded, "touch notices are never answered")
 	require.NotEmpty(t, ui.status.msg.Msg)
-	require.Greater(t, ui.status.msg.TTL, DefaultStatusTTL)
+	ui.status.Clear()
+	require.NotEmpty(t, ui.status.msg.Msg, "user input does not dismiss a pending touch")
 
 	ui.handleSSHNotification(sshaskpass.Notification{RequestID: "other"})
 	require.NotEmpty(t, ui.status.msg.Msg, "another prompt resolving keeps the warning")

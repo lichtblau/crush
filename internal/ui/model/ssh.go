@@ -21,10 +21,10 @@ func (m *UI) handleSSHPrompt(req sshaskpass.PromptRequest) []tea.Cmd {
 		// The physical touch is the approval, so there is nothing to
 		// answer: show a warning until the prompt server reports the
 		// touch landed (see handleSSHNotification).
-		cmds = append(cmds, m.status.ShowKeyed(sshTouchKey(req.ID), util.InfoMsg{
+		m.status.ShowKeyed(sshTouchKey(req.ID), util.InfoMsg{
 			Type: util.InfoTypeWarn,
 			Msg:  req.Message,
-		}))
+		})
 		if cmd := m.sendNotification(sshWaitingNotification(req)); cmd != nil {
 			cmds = append(cmds, cmd)
 		}

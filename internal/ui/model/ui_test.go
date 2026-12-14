@@ -1256,9 +1256,7 @@ func TestStatusModeBadge(t *testing.T) {
 	require.Equal(t, "▲ YOLO", strings.TrimSpace(ansi.Strip(s.modeBadge())))
 }
 
-// The mode badge is clickable only where it opens the menu, and a message
-// covering it takes that away unless it is a mode banner, whose badge opens
-// the menu in its place.
+// The mode badge remains clickable while messages draw in their own area.
 func TestStatusModeBadgeArea(t *testing.T) {
 	t.Parallel()
 	u, _ := newPlanUI(t, "sess-1")
@@ -1280,11 +1278,11 @@ func TestStatusModeBadgeArea(t *testing.T) {
 
 	s.Show(util.InfoMsg{Type: util.InfoTypeYolo, Msg: yoloModeBannerMsg})
 	s.Draw(scr, area)
-	require.True(t, s.ModeBadgeContains(1, 20), "a mode banner leads with the badge")
+	require.True(t, s.ModeBadgeContains(1, 20), "a mode banner leaves the status badge available")
 
 	s.Show(util.InfoMsg{Type: util.InfoTypeError, Msg: "boom"})
 	s.Draw(scr, area)
-	require.False(t, s.ModeBadgeContains(1, 20), "an error covers the badge")
+	require.True(t, s.ModeBadgeContains(1, 20), "an error leaves the status badge available")
 }
 
 // A tall inline editor on a short terminal must leave the chat a few rows
@@ -1340,6 +1338,8 @@ func TestGenerateLayout_InlineEditorThatFitsKeepsItsHeight(t *testing.T) {
 
 		want := form.Height(u.editorContentWidth())
 		require.Equalf(t, want, u.layout.editor.Dy(), "%dx%d: editor lost rows it fits in", size.w, size.h)
+		require.Equal(t, u.layout.editor.Max.Y, u.layout.message.Min.Y)
+		require.Equal(t, 1, u.layout.message.Dy())
 		require.LessOrEqualf(t, u.layout.main.Min.Y, u.layout.main.Max.Y, "%dx%d: chat pane inverted", size.w, size.h)
 	}
 }

@@ -3,10 +3,8 @@ package model
 import (
 	"image"
 	"strings"
-	"time"
 
 	"charm.land/bubbles/v2/help"
-	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/crush/internal/permission"
 	"github.com/charmbracelet/crush/internal/ui/common"
@@ -15,13 +13,6 @@ import (
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 )
-
-// DefaultStatusTTL is the default time-to-live for status messages.
-const DefaultStatusTTL = 5 * time.Second
-
-// keyedStatusTTL backstops messages shown with [Status.ShowKeyed], which
-// normally stay up until their owner dismisses them.
-const keyedStatusTTL = time.Hour
 
 // badgeLeftInset is the number of cells between the status bar's left edge
 // and the mode badge.
@@ -35,8 +26,9 @@ type Status struct {
 	helpKm   help.KeyMap
 	msg      util.InfoMsg
 
-	// msgSeq identifies the message on screen; expiry timers carry it.
-	msgSeq uint64
+	// msgSeq identifies the message on screen for keyed dismissal.
+	msgSeq   uint64
+	msgKeyed bool
 	// keyed maps the key of each message shown with ShowKeyed to its seq,
 	// so Dismiss only clears it while it is still the one on screen.
 	keyed map[string]uint64
@@ -49,7 +41,7 @@ type Status struct {
 	// normal mode too; modeMenuOpen is set while that menu is open.
 	modeMenu, modeMenuOpen bool
 	// badgeArea is where the last Draw put a mode badge that opens the
-	// mode menu, or empty when it drew none or a message covered it.
+	// mode menu, or empty when it drew none.
 	badgeArea image.Rectangle
 }
 
@@ -63,40 +55,36 @@ func NewStatus(com *common.Common, km help.KeyMap) *Status {
 	return s
 }
 
-// Show puts msg on screen and returns the command that retires it once its
-// TTL, or [DefaultStatusTTL] if unset, has passed.
-func (s *Status) Show(msg util.InfoMsg) tea.Cmd {
-	ttl := msg.TTL
-	if ttl <= 0 {
-		ttl = DefaultStatusTTL
-	}
+// Show puts msg on screen until the next user action.
+func (s *Status) Show(msg util.InfoMsg) {
 	s.msg = msg
+	s.msgKeyed = false
 	s.msgSeq++
-	seq := s.msgSeq
-	return tea.Tick(ttl, func(time.Time) tea.Msg {
-		return util.ClearStatusMsg{Seq: seq}
-	})
+}
+
+func (s *Status) Clear() {
+	if !s.msgKeyed {
+		s.msg = util.InfoMsg{}
+	}
 }
 
 // ClearInfoMsg clears the message on screen if seq still identifies it.
 func (s *Status) ClearInfoMsg(seq uint64) {
 	if seq == s.msgSeq {
 		s.msg = util.InfoMsg{}
+		s.msgKeyed = false
 	}
 }
 
 // ShowKeyed puts msg on screen until [Status.Dismiss] is called with the
-// same key, with an hour as a backstop when msg carries no TTL.
-func (s *Status) ShowKeyed(key string, msg util.InfoMsg) tea.Cmd {
-	if msg.TTL <= 0 {
-		msg.TTL = keyedStatusTTL
-	}
-	cmd := s.Show(msg)
+// same key.
+func (s *Status) ShowKeyed(key string, msg util.InfoMsg) {
+	s.Show(msg)
+	s.msgKeyed = true
 	if s.keyed == nil {
 		s.keyed = make(map[string]uint64)
 	}
 	s.keyed[key] = s.msgSeq
-	return cmd
 }
 
 // Dismiss clears the message shown under key, unless another message has
@@ -279,17 +267,15 @@ func (s *Status) Draw(scr uv.Screen, area uv.Rectangle) {
 		}
 		uv.NewStyledString(helpView).Draw(scr, area)
 	}
+}
 
-	// Render notifications
-	if s.msg.IsEmpty() {
+func (s *Status) DrawMessage(scr uv.Screen, area uv.Rectangle) {
+	if s.msg.IsEmpty() || area.Empty() {
 		return
 	}
 
 	t := s.com.Styles
 	var indStyle, msgStyle lipgloss.Style
-	// Mode banners lead with the mode badge, drawn where the badge next to
-	// the help hints sits so it does not jump when the banner appears or
-	// expires.
 	modeBanner := false
 	switch s.msg.Type {
 	case util.InfoTypePlan:
@@ -314,15 +300,8 @@ func (s *Status) Draw(scr uv.Screen, area uv.Rectangle) {
 
 	ind := indStyle.String()
 	indInset := 0
-	// The message covers the badge next to the help hints; a mode banner
-	// brings its own, which opens the menu the same way.
-	s.badgeArea = image.Rectangle{}
 	if modeBanner {
-		ind = s.renderBadge(indStyle)
 		indInset = badgeLeftInset
-		if s.modeMenu {
-			s.badgeArea = image.Rect(badgeX, area.Min.Y, badgeX+lipgloss.Width(ind), area.Min.Y+1)
-		}
 	}
 	indWidth := lipgloss.Width(ind)
 	msgPad := msgStyle.GetPaddingLeft() + msgStyle.GetPaddingRight()
@@ -333,7 +312,5 @@ func (s *Status) Draw(scr uv.Screen, area uv.Rectangle) {
 		msg += strings.Repeat(" ", avail-w)
 	}
 	info := msgStyle.Render(msg)
-
-	// Draw the info message over the help view
 	uv.NewStyledString(strings.Repeat(" ", indInset)+ind+info).Draw(scr, area)
 }

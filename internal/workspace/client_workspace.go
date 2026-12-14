@@ -1304,7 +1304,7 @@ func (w *ClientWorkspace) runSubscription(send func(tea.Msg)) {
 		if msg := ServerVersionWarning(w.cached().Version); msg != versionWarning {
 			versionWarning = msg
 			if msg != "" {
-				send(util.InfoMsg{Type: util.InfoTypeWarn, Msg: msg, TTL: 10 * time.Second})
+				send(util.InfoMsg{Type: util.InfoTypeWarn, Msg: msg})
 			}
 		}
 		backoff = sseReconnectInitialBackoff

@@ -1103,6 +1103,10 @@ func (m *UI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	m.beginFrameUpdate()
 	// Update terminal capabilities
 	m.caps.Update(msg)
+	switch msg.(type) {
+	case tea.KeyPressMsg, tea.PasteMsg, tea.MouseClickMsg, common.CoalescedWheelMsg:
+		m.status.Clear()
+	}
 	m.trackTurnOutcome(msg)
 	if paste, ok := msg.(tea.PasteMsg); ok {
 		// A text input's sanitizer turns \r and \n into separate line
@@ -2044,19 +2048,16 @@ func (m *UI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.Type == util.InfoTypeError {
 			slog.Error("Error reported", "error", msg.Msg)
 		}
-		cmds = append(cmds, m.status.Show(msg))
+		m.status.Show(msg)
 	case app.UpdateAvailableMsg:
 		text := fmt.Sprintf("Crush update available: v%s → v%s.", msg.CurrentVersion, msg.LatestVersion)
-		ttl := 10 * time.Second
 		if msg.IsDevelopment {
 			text = fmt.Sprintf("This is a development version of Crush. The latest version is v%s.", msg.LatestVersion)
-			ttl = time.Second
 		}
-		cmds = append(cmds, m.status.Show(util.InfoMsg{
+		m.status.Show(util.InfoMsg{
 			Type: util.InfoTypeUpdate,
 			Msg:  text,
-			TTL:  ttl,
-		}))
+		})
 	case app.CatalogsRefreshedMsg:
 		if models, ok := m.dialog.Dialog(dialog.ModelsID).(*dialog.Models); ok {
 			if err := models.ReloadProviders(); err != nil {
@@ -2082,8 +2083,6 @@ func (m *UI) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			status = "enabled"
 		}
 		cmds = append(cmds, util.ReportInfo("Transparent background "+status))
-	case util.ClearStatusMsg:
-		m.status.ClearInfoMsg(msg.Seq)
 	case completions.CompletionItemsLoadedMsg:
 		if m.completionsOpen {
 			m.completions.SetItems(msg.Files, msg.Resources)
@@ -2345,7 +2344,6 @@ func (m *UI) handleConnectionEvent(msg workspace.ConnectionEvent) []tea.Cmd {
 	info := util.InfoMsg{
 		Type: util.InfoTypeWarn,
 		Msg:  "Lost connection to the Crush server — reconnecting…",
-		TTL:  30 * time.Second,
 	}
 	switch msg.State {
 	case workspace.ConnectionDegraded:
@@ -2353,16 +2351,15 @@ func (m *UI) handleConnectionEvent(msg workspace.ConnectionEvent) []tea.Cmd {
 		if msg.Stuck {
 			info.Type = util.InfoTypeError
 			info.Msg = "Can't restore the connection to the Crush server. Restart Crush to recover."
-			info.TTL = time.Minute
 		}
 	case workspace.ConnectionRecovered:
 		info = util.InfoMsg{
 			Type: util.InfoTypeSuccess,
 			Msg:  "Reconnected to the Crush server.",
-			TTL:  DefaultStatusTTL,
 		}
 	}
-	cmds := []tea.Cmd{m.status.Show(info)}
+	m.status.Show(info)
+	var cmds []tea.Cmd
 	if msg.State == workspace.ConnectionRecovered {
 		// Events published while the stream was down are gone: re-sync the
 		// memoized MCP states alongside the session reload.
@@ -4647,6 +4644,7 @@ func (m *UI) drawBackdrop(scr uv.Screen, area uv.Rectangle) *tea.Cursor {
 	m.status.SetMode(m.mode, m.permModeCached())
 	m.status.SetModeMenu(m.modeMenuAvailable(), m.dialog.ContainsDialog(dialog.ModeMenuID))
 	m.status.Draw(scr, layout.status)
+	m.status.DrawMessage(scr, layout.message)
 
 	// Draw completions popup if open
 	if !isOnboarding && m.completionsOpen && m.completions.HasItems() {
@@ -5342,7 +5340,7 @@ func (m *UI) generateLayout(w, h int) uiLayout {
 		if collapsed, ok := m.collapsedInlineEditor(); ok {
 			editorHeight = collapsed.CollapsedHeight() + 1
 		} else {
-			editorHeight = m.activeInline.Height(editorWidth)
+			editorHeight = m.activeInline.Height(editorWidth) + 1
 		}
 	}
 	// The sidebar width
@@ -5522,6 +5520,14 @@ func (m *UI) generateLayout(w, h int) uiLayout {
 		}
 	}
 
+	if !uiLayout.editor.Empty() {
+		editor := uiLayout.editor
+		uiLayout.message = image.Rect(editor.Min.X, editor.Max.Y-1, editor.Max.X, editor.Max.Y)
+		if m.activeInline != nil {
+			uiLayout.editor.Max.Y--
+		}
+	}
+
 	return uiLayout
 }
 
@@ -5666,7 +5672,8 @@ type uiLayout struct {
 	pills uv.Rectangle
 
 	// editor is the area for the editor pane.
-	editor uv.Rectangle
+	editor  uv.Rectangle
+	message uv.Rectangle
 
 	// sidebar is the area for the sidebar.
 	sidebar uv.Rectangle

@@ -10,11 +10,11 @@ import (
 	"github.com/charmbracelet/crush/internal/ui/util"
 )
 
-// pinentryTouchMessage is shown in the status bar while gpg waits for a
+// pinentryTouchMessage is shown in the message area while gpg waits for a
 // security key touch after the passphrase dialog closed.
 const pinentryTouchMessage = "GPG is waiting: touch your security key to continue"
 
-// pinentryTouchKey keys the GPG security key touch hint in the status bar.
+// pinentryTouchKey keys the GPG security key touch hint in the message area.
 const pinentryTouchKey = "gpg-touch"
 
 // handlePinentryEvent applies a pinentry watcher event: it hands the
@@ -45,10 +45,10 @@ func (m *UI) handlePinentryEvent(ev pinentry.Event) tea.Cmd {
 	if ev.TouchPending != m.pinentryTouchPending {
 		m.pinentryTouchPending = ev.TouchPending
 		if ev.TouchPending {
-			cmds = append(cmds, m.status.ShowKeyed(pinentryTouchKey, util.InfoMsg{
+			m.status.ShowKeyed(pinentryTouchKey, util.InfoMsg{
 				Type: util.InfoTypeWarn,
 				Msg:  pinentryTouchMessage,
-			}))
+			})
 		} else {
 			m.status.Dismiss(pinentryTouchKey)
 		}

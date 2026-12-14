@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"os/exec"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"mvdan.cc/sh/v3/shell"
@@ -72,10 +71,7 @@ type (
 	InfoMsg struct {
 		Type InfoType
 		Msg  string
-		TTL  time.Duration
 	}
-	// ClearStatusMsg retires the status message with sequence Seq.
-	ClearStatusMsg struct{ Seq uint64 }
 )
 
 // IsEmpty checks if the [InfoMsg] is empty.

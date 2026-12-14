@@ -2,7 +2,6 @@ package model
 
 import (
 	"fmt"
-	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -16,7 +15,6 @@ func (m *UI) markProjectInitializedCmd() tea.Cmd {
 			return util.InfoMsg{
 				Type: util.InfoTypeError,
 				Msg:  fmt.Sprintf("Failed to mark project as initialized: %v", err),
-				TTL:  15 * time.Second,
 			}
 		}
 		return nil

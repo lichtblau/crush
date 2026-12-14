@@ -5,8 +5,10 @@ import (
 	"testing"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/crush/internal/config"
 	"github.com/charmbracelet/crush/internal/permission"
 	"github.com/charmbracelet/crush/internal/ui/attachments"
+	"github.com/charmbracelet/crush/internal/ui/util"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 	"github.com/stretchr/testify/require"
@@ -106,4 +108,26 @@ func TestStatusDrawExpandedHelpRowsAlignWithoutBadge(t *testing.T) {
 		require.Equal(t, wantCol, leadingSpaces(line),
 			"expanded help row %d must align with the first row", i)
 	}
+}
+
+func TestMessageAreaDoesNotHideStatusBar(t *testing.T) {
+	t.Parallel()
+
+	u := newTestUI()
+	u.keyMap = DefaultKeyMap()
+	u.attachments = attachments.New(nil, attachments.Keymap{})
+	u.com.Workspace = &testWorkspace{cfg: &config.Config{Options: &config.Options{}}}
+	u.status.helpKm = u
+	u.width, u.height = 100, 30
+	u.updateLayoutAndSize()
+	u.status.Show(util.InfoMsg{Type: util.InfoTypePlan, Msg: planModeBannerMsg})
+
+	screen := uv.NewScreenBuffer(100, 30)
+	u.drawBackdrop(screen, screen.Bounds())
+	lines := strings.Split(ansi.Strip(screen.Render()), "\n")
+	messageLine := lines[u.layout.message.Min.Y]
+	statusLine := lines[u.layout.status.Min.Y]
+	require.Contains(t, messageLine, planModeBannerMsg)
+	require.Contains(t, statusLine, "commands")
+	require.NotContains(t, statusLine, planModeBannerMsg)
 }
