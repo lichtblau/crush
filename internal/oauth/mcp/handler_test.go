@@ -26,15 +26,18 @@ import (
 // fakeASOpts configures the fake authorization server so each test can
 // exercise a specific branch of the discovery + registration + token flow.
 type fakeASOpts struct {
-	clientID       string // client_id returned by /register
-	accessToken    string // access_token returned by /token for a code exchange
-	refreshedToken string // access_token returned by /token for a refresh grant
-	refreshToken   string // refresh_token returned by /token
-	tokenExpiresIn int    // expires_in returned by /token (0 => 3600)
-	failRegister   bool   // make /register return 500 (server has no DCR)
-	cimdSupported  bool
-	registerCalls  *atomic.Int64
-	tokenClientID  *string
+	clientID           string // client_id returned by /register
+	accessToken        string // access_token returned by /token for a code exchange
+	refreshedToken     string // access_token returned by /token for a refresh grant
+	refreshToken       string // refresh_token returned by /token
+	tokenExpiresIn     int    // expires_in returned by /token (0 => 3600)
+	failRegister       bool   // make /register return 500 (server has no DCR)
+	cimdSupported      bool
+	registerCalls      *atomic.Int64
+	tokenClientID      *string
+	tokenGrantType     *string
+	tokenCalls         *atomic.Int64
+	tokenAuthorization *string
 	// issSupported advertises RFC 9207: the server promises to name itself
 	// in the authorization response, and the SDK rejects the authorization
 	// if no issuer comes back.
@@ -97,9 +100,18 @@ func newFakeAS(t *testing.T, opts fakeASOpts) (base, mcpURL string) {
 		})
 	})
 	mux.HandleFunc("/token", func(w http.ResponseWriter, r *http.Request) {
+		if opts.tokenCalls != nil {
+			opts.tokenCalls.Add(1)
+		}
+		if opts.tokenAuthorization != nil {
+			*opts.tokenAuthorization = r.Header.Get("Authorization")
+		}
 		_ = r.ParseForm()
 		if opts.tokenClientID != nil {
 			*opts.tokenClientID = r.Form.Get("client_id")
+		}
+		if opts.tokenGrantType != nil {
+			*opts.tokenGrantType = r.Form.Get("grant_type")
 		}
 		if opts.cimdSupported && r.Form.Get("client_id") == "" {
 			http.Error(w, "client_id required", http.StatusUnauthorized)
@@ -237,13 +249,20 @@ func TestHandler_ClientIDMetadataDocument(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			var registerCalls atomic.Int64
+			var tokenCalls atomic.Int64
 			var tokenClientID string
+			var tokenGrantType string
+			var tokenAuthorization string
 			base, mcpURL := newFakeAS(t, fakeASOpts{
-				accessToken:   "cimd-access",
-				refreshToken:  "cimd-refresh",
-				cimdSupported: true,
-				registerCalls: &registerCalls,
-				tokenClientID: &tokenClientID,
+				accessToken:        "cimd-access",
+				refreshedToken:     "cimd-refreshed",
+				refreshToken:       "cimd-refresh",
+				cimdSupported:      true,
+				registerCalls:      &registerCalls,
+				tokenClientID:      &tokenClientID,
+				tokenGrantType:     &tokenGrantType,
+				tokenCalls:         &tokenCalls,
+				tokenAuthorization: &tokenAuthorization,
 			})
 
 			var saved *oauth.Token
@@ -254,24 +273,55 @@ func TestHandler_ClientIDMetadataDocument(t *testing.T) {
 			t.Cleanup(h.Close)
 
 			redirect := browserRedirect("cimd-code")
+			var authorizationQuery url.Values
 			var authorizationClientID string
 			h.openURL = func(rawAuthURL string) error {
 				u, err := url.Parse(rawAuthURL)
 				if err != nil {
 					return err
 				}
-				authorizationClientID = u.Query().Get("client_id")
+				authorizationQuery = u.Query()
+				authorizationClientID = authorizationQuery.Get("client_id")
 				return redirect(rawAuthURL)
 			}
 
 			require.NoError(t, authorizeWith401(t, h, base, mcpURL))
 			require.Equal(t, tc.want, authorizationClientID)
+			require.Equal(t, "code", authorizationQuery.Get("response_type"))
+			require.Equal(t, "S256", authorizationQuery.Get("code_challenge_method"))
+			require.NotEmpty(t, authorizationQuery.Get("code_challenge"))
+			require.NotEmpty(t, authorizationQuery.Get("state"))
+			require.Contains(t, authorizationQuery.Get("scope"), "offline_access")
+			redirectURL, err := url.Parse(authorizationQuery.Get("redirect_uri"))
+			require.NoError(t, err)
+			require.Equal(t, "localhost", redirectURL.Hostname())
+			require.Equal(t, "/callback", redirectURL.Path)
+			require.NotEmpty(t, redirectURL.Port())
+			require.Equal(t, "authorization_code", tokenGrantType)
 			require.Equal(t, tc.want, tokenClientID)
 			require.Zero(t, registerCalls.Load(), "CIMD must not use dynamic client registration")
 			require.NotNil(t, saved)
 			require.NotNil(t, saved.Client)
 			require.Equal(t, tc.want, saved.Client.ClientID)
+			require.Equal(t, int(oauth2.AuthStyleInParams), saved.Client.AuthStyle)
 			require.Equal(t, "cimd-access", saved.AccessToken)
+			require.Equal(t, int64(1), tokenCalls.Load())
+			require.Empty(t, tokenAuthorization)
+
+			restored := *saved
+			restored.ExpiresAt = time.Now().Add(-time.Hour).Unix()
+			restoredHandler, err := NewHandler("test", mcpURL, &restored, nil, nil, false, 0, tc.metadataURL)
+			require.NoError(t, err)
+			t.Cleanup(restoredHandler.Close)
+			ts, err := restoredHandler.TokenSource(t.Context())
+			require.NoError(t, err)
+			tok, err := ts.Token()
+			require.NoError(t, err)
+			require.Equal(t, "cimd-refreshed", tok.AccessToken)
+			require.Equal(t, "refresh_token", tokenGrantType)
+			require.Equal(t, tc.want, tokenClientID)
+			require.Equal(t, int64(2), tokenCalls.Load())
+			require.Empty(t, tokenAuthorization)
 		})
 	}
 }

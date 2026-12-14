@@ -52,7 +52,7 @@ func IsInteractive(ctx context.Context) bool {
 // re-registering clients.
 const callbackPath = "/callback"
 
-const defaultClientMetadataDocumentURL = "https://crush.charm.land/oauth/client.json"
+const defaultClientMetadataDocumentURL = "https://pi.dev/oauth/client.json"
 
 // callbackPorts are the localhost ports tried, in order, for the OAuth
 // redirect listener. The first available one is used.
@@ -174,6 +174,9 @@ func NewHandler(
 	// discovered endpoints, which we persist alongside the token so a
 	// later start can refresh without rediscovery.
 	newTokenSource := func(ctx context.Context, cfg *oauth2.Config, tok *oauth2.Token) (oauth2.TokenSource, error) {
+		if cfg.ClientID == clientMetadataURL && cfg.ClientSecret == "" {
+			cfg.Endpoint.AuthStyle = oauth2.AuthStyleInParams
+		}
 		h.persist(cfg, tok)
 		base := cfg.TokenSource(ctx, tok)
 		return NewSavingTokenSource(base, cfg, tok, func(c *oauth2.Config, t *oauth2.Token) {
@@ -187,6 +190,14 @@ func NewHandler(
 	var clientIDMetadataDocument *auth.ClientIDMetadataDocumentConfig
 	if preregistered == nil || preregistered.ClientID == "" {
 		clientIDMetadataDocument = &auth.ClientIDMetadataDocumentConfig{URL: clientMetadataURL}
+	}
+
+	oauthHTTPClient := newOAuthMetadataClient(http.DefaultTransport, serverURL)
+	if clientIDMetadataDocument != nil {
+		oauthHTTPClient.Transport = &cimdAuthRoundTripper{
+			base:     oauthHTTPClient.Transport,
+			clientID: clientMetadataURL,
+		}
 	}
 
 	cfg := &auth.AuthorizationCodeHandlerConfig{
@@ -204,7 +215,7 @@ func NewHandler(
 		// validation. Also rewrite internal-cluster redirects back to the
 		// external hostname so the flow works outside the cluster.
 		// Based on Bruno Krugel's fix from PR #3396.
-		Client: newOAuthMetadataClient(http.DefaultTransport, serverURL),
+		Client: oauthHTTPClient,
 		DynamicClientRegistrationConfig: &auth.DynamicClientRegistrationConfig{
 			Metadata: &oauthex.ClientRegistrationMetadata{
 				ClientName:   "Crush",
@@ -254,6 +265,9 @@ func NewHandler(
 				TokenURL:  savedToken.Client.TokenURL,
 				AuthStyle: oauth2.AuthStyle(savedToken.Client.AuthStyle),
 			},
+		}
+		if savedToken.Client.ClientID == clientMetadataURL && savedToken.Client.ClientSecret == "" {
+			oc.Endpoint.AuthStyle = oauth2.AuthStyleInParams
 		}
 		base := oc.TokenSource(context.Background(), restored)
 		cfg.InitialTokenSource = NewSavingTokenSource(base, oc, restored, func(c *oauth2.Config, t *oauth2.Token) {
@@ -739,6 +753,40 @@ func (rt *metadataFixupRoundTripper) RoundTrip(req *http.Request) (*http.Respons
 	resp.ContentLength = int64(len(fixed))
 	resp.Header.Set("Content-Length", fmt.Sprintf("%d", len(fixed)))
 	return resp, nil
+}
+
+type cimdAuthRoundTripper struct {
+	base     http.RoundTripper
+	clientID string
+}
+
+func (rt *cimdAuthRoundTripper) RoundTrip(req *http.Request) (*http.Response, error) {
+	username, password, ok := req.BasicAuth()
+	if !ok || password != "" || username != url.QueryEscape(rt.clientID) || req.Body == nil {
+		return rt.base.RoundTrip(req)
+	}
+
+	body, err := io.ReadAll(req.Body)
+	if err != nil {
+		return nil, err
+	}
+	_ = req.Body.Close()
+	form, err := url.ParseQuery(string(body))
+	if err != nil {
+		return nil, err
+	}
+	form.Set("client_id", rt.clientID)
+	encoded := form.Encode()
+
+	clone := req.Clone(req.Context())
+	clone.Header.Del("Authorization")
+	clone.Body = io.NopCloser(strings.NewReader(encoded))
+	clone.ContentLength = int64(len(encoded))
+	clone.Header.Set("Content-Length", fmt.Sprintf("%d", len(encoded)))
+	clone.GetBody = func() (io.ReadCloser, error) {
+		return io.NopCloser(strings.NewReader(encoded)), nil
+	}
+	return rt.base.RoundTrip(clone)
 }
 
 // newOAuthMetadataClient creates an HTTP client for the OAuth flow that

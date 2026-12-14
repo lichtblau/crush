@@ -88,10 +88,10 @@ authorization-code flow instead of a static `Authorization` header. Set
 ##### Client ID Metadata Documents
 
 When the authorization server supports Client ID Metadata Documents (CIMD),
-Crush identifies itself as `https://crush.charm.land/oauth/client.json` instead
-of dynamically registering a new client. The document declares Crush's public
-native-client profile and localhost callback. Servers without CIMD support fall
-back to dynamic client registration automatically.
+Crush uses Pi's public document at `https://pi.dev/oauth/client.json` instead of
+dynamically registering a new client. The document declares a public
+native-client profile and localhost callbacks. Servers without CIMD support
+fall back to dynamic client registration automatically.
 
 Set `oauth_client_metadata_url` (or `--oauth-client-metadata-url` in `crushrc`)
 to use a different document. The URL must be a non-root HTTPS URL, and the
