@@ -3,6 +3,7 @@ package model
 import (
 	"fmt"
 	"math"
+	"regexp"
 	"strings"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/charmbracelet/crush/internal/ui/keyhint"
 	"github.com/charmbracelet/crush/internal/ui/styles"
 	"github.com/charmbracelet/crush/internal/usage"
+	"github.com/charmbracelet/crush/internal/version"
 	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 )
@@ -38,6 +40,21 @@ func renderHeaderDiagonals(width int, used, contextWindow int64, fill, track lip
 	}
 	return fill.Render(strings.Repeat(headerDiag, fillWidth)) +
 		track.Render(strings.Repeat(headerDiag, width-fillWidth))
+}
+
+var pseudoVersionPattern = regexp.MustCompile(`^(.*?)(?:-0\.|\.0\.|-)\d{14}-([0-9a-f]+)$`)
+
+func shortVersion(value string) string {
+	base, metadata, hasMetadata := strings.Cut(value, "+")
+	parts := pseudoVersionPattern.FindStringSubmatch(base)
+	if parts == nil {
+		return value
+	}
+	short := parts[1] + "-" + parts[2]
+	if hasMetadata {
+		return short + "+" + metadata
+	}
+	return short
 }
 
 type header struct {
@@ -81,7 +98,8 @@ func (h *header) refresh() {
 		name = "HYPERCRUSH"
 	}
 	h.compactLogo = t.Header.Charm.Render(charm) + " " +
-		styles.ApplyBoldForegroundGrad(t.Header.LogoGradCanvas, name, t.Header.LogoGradFromColor, t.Header.LogoGradToColor) + " "
+		styles.ApplyBoldForegroundGrad(t.Header.LogoGradCanvas, name, t.Header.LogoGradFromColor, t.Header.LogoGradToColor) + " " +
+		t.Header.WorkingDir.Render(shortVersion(version.Version)) + " "
 	// Force drawHeader to re-render the wide logo on the next frame.
 	h.width = 0
 	h.logo = ""
