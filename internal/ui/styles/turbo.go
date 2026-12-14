@@ -60,7 +60,7 @@ func turboBlueOverrides(s Styles) Styles {
 	s.Terminal.Border = s.Terminal.Border.BorderStyle(square)
 	s.Terminal.BorderFocused = s.Terminal.BorderFocused.BorderStyle(double)
 
-	s.Sidebar.Surface = lipgloss.NewStyle().Background(lipgloss.Color("#eeeae8")).Foreground(opts.onPrimary).Padding(1)
+	s.Sidebar.Surface = lipgloss.NewStyle().Background(lipgloss.Color("#e5e5e5")).Foreground(opts.onPrimary).Padding(1)
 	s.Sidebar.SessionTitle = s.Sidebar.SessionTitle.Foreground(lipgloss.Color("#23368a")).Bold(true)
 	s.Sidebar.SectionTitle = lipgloss.NewStyle().Foreground(lipgloss.Color("#6f2449")).Bold(true)
 	s.Sidebar.SectionLine = lipgloss.NewStyle().Foreground(lipgloss.Color("#356b70"))
@@ -71,7 +71,7 @@ func turboBlueOverrides(s Styles) Styles {
 	s.Editor.Textarea.Focused.Base = s.Editor.Textarea.Focused.Base.Background(commandBlack)
 	s.Editor.Textarea.Blurred.Base = s.Editor.Textarea.Blurred.Base.Background(commandBlack)
 	s.Status.Help = s.Status.Help.PaddingLeft(0).Background(commandBlack)
-	s.Status.ShortcutKey = lipgloss.NewStyle().Foreground(opts.secondary).Background(commandBlack).Bold(true)
+	s.Status.ShortcutKey = lipgloss.NewStyle().Foreground(opts.fgBase).Background(commandBlack).Bold(true)
 	s.Status.ShortcutLabel = lipgloss.NewStyle().Foreground(opts.onPrimary).Background(lipgloss.Color("#70c7cb"))
 	s.Help.ShortKey = s.Help.ShortKey.Foreground(opts.secondary)
 	s.Help.FullKey = s.Help.FullKey.Foreground(opts.secondary)

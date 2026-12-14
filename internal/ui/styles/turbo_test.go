@@ -13,6 +13,8 @@ func TestTurboBlue(t *testing.T) {
 	style, err := LoadTheme("turbo-blue")
 	require.NoError(t, err)
 	require.Equal(t, lipgloss.Color("#000080"), style.Background)
+	require.Equal(t, lipgloss.Color("#e5e5e5"), style.Sidebar.Surface.GetBackground())
+	require.Equal(t, lipgloss.Color("#ffffff"), style.Status.ShortcutKey.GetForeground())
 	require.Equal(t, lipgloss.Color("#ffff55"), style.Header.Diagonals.GetForeground())
 	require.Equal(t, lipgloss.Color("#55ffff"), style.Header.DiagonalsTrack.GetForeground())
 	require.Equal(t, lipgloss.DoubleBorder(), style.Dialog.View.GetBorderStyle())
