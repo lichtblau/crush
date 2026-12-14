@@ -256,10 +256,9 @@ func (b *Backend) SetSessionModel(ctx context.Context, workspaceID, sessionID st
 	return coord.SetSessionModel(ctx, sessionID, model)
 }
 
-// SetMainAgent switches the workspace's active agent (coder or plan). It
-// is rejected while the agent is running so a switch can never strand a
-// run's queued prompts on the previous agent — the same protection the
-// TUI gives itself with its busy check before toggling input mode.
+// SetMainAgent switches the workspace's active agent (coder or plan). An
+// active run and its queued follow-ups keep their current agent; later runs
+// use the newly selected agent.
 func (b *Backend) SetMainAgent(workspaceID, agentID string) error {
 	ws, err := b.GetWorkspace(workspaceID)
 	if err != nil {
@@ -269,10 +268,6 @@ func (b *Backend) SetMainAgent(workspaceID, agentID string) error {
 	coord := ws.Coordinator()
 	if coord == nil {
 		return ErrAgentNotInitialized
-	}
-
-	if coord.IsBusy() {
-		return ErrAgentBusy
 	}
 
 	return coord.SetMainAgent(agentID)

@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"sync/atomic"
 	"testing"
+	"time"
 
 	"charm.land/catwalk/v3/pkg/catwalk"
 	"charm.land/fantasy"
@@ -24,6 +26,8 @@ type mockSessionAgent struct {
 	model     Model
 	runFunc   func(ctx context.Context, call SessionAgentCall) (*fantasy.AgentResult, error)
 	cancelled []string
+	busy      atomic.Bool
+	busyProbe chan struct{}
 }
 
 func (m *mockSessionAgent) Run(ctx context.Context, call SessionAgentCall) (*fantasy.AgentResult, error) {
@@ -41,10 +45,18 @@ func (m *mockSessionAgent) SetSystemPrompt(systemPrompt string) {}
 func (m *mockSessionAgent) Cancel(sessionID string) {
 	m.cancelled = append(m.cancelled, sessionID)
 }
-func (m *mockSessionAgent) CancelAll()                                     {}
-func (m *mockSessionAgent) HasActiveTurn(sessionID string) bool            { return false }
-func (m *mockSessionAgent) HasPendingWork(sessionID string) bool           { return false }
-func (m *mockSessionAgent) IsBusy() bool                                   { return false }
+func (m *mockSessionAgent) CancelAll()                           {}
+func (m *mockSessionAgent) HasActiveTurn(sessionID string) bool  { return false }
+func (m *mockSessionAgent) HasPendingWork(sessionID string) bool { return false }
+func (m *mockSessionAgent) IsBusy() bool {
+	if m.busy.Load() && m.busyProbe != nil {
+		select {
+		case m.busyProbe <- struct{}{}:
+		default:
+		}
+	}
+	return m.busy.Load()
+}
 func (m *mockSessionAgent) QueuedPrompts(sessionID string) int             { return 0 }
 func (m *mockSessionAgent) QueuedPromptsList(sessionID string) []string    { return nil }
 func (m *mockSessionAgent) ClearQueue(sessionID string)                    {}
@@ -832,4 +844,42 @@ func TestCoordinatorSetMainAgent(t *testing.T) {
 		require.Error(t, err)
 		assert.ErrorIs(t, err, errMainAgentNotFound)
 	})
+}
+
+func TestCoordinatorSetMainAgentWaitsForBusyAgent(t *testing.T) {
+	coder := &mockSessionAgent{busyProbe: make(chan struct{}, 1)}
+	coder.busy.Store(true)
+	planner := &mockSessionAgent{}
+	coord := &coordinator{
+		mainAgent:     coder,
+		mainAgentName: config.AgentCoder,
+		agents: map[string]SessionAgent{
+			config.AgentCoder: coder,
+			config.AgentPlan:  planner,
+		},
+	}
+
+	done := make(chan error, 1)
+	go func() { done <- coord.SetMainAgent(config.AgentPlan) }()
+	select {
+	case <-coder.busyProbe:
+	case <-time.After(time.Second):
+		t.Fatal("agent switch did not check the busy agent")
+	}
+	select {
+	case err := <-done:
+		t.Fatalf("agent switch returned before the busy agent drained: %v", err)
+	default:
+	}
+	require.Equal(t, config.AgentCoder, coord.MainAgent())
+
+	coder.busy.Store(false)
+	select {
+	case err := <-done:
+		require.NoError(t, err)
+	case <-time.After(time.Second):
+		t.Fatal("agent switch did not finish after the agent drained")
+	}
+	require.Equal(t, config.AgentPlan, coord.MainAgent())
+	require.Same(t, planner, coord.mainAgent)
 }

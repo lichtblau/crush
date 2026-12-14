@@ -908,21 +908,30 @@ func TestSetInputMode_SwitchesToPlan(t *testing.T) {
 	require.Equal(t, config.AgentPlan, ws.setMainCalledWith)
 }
 
-func TestToggleInputMode_BlockedWhileAgentBusy(t *testing.T) {
+func TestToggleInputMode_AllowedWhileAgentBusy(t *testing.T) {
 	t.Parallel()
 	u, ws := newPlanUI(t, "sess-1")
 	ws.agentReady = true
 	ws.agentBusy = true
-	// isAgentBusy reads the memoized cache, so seed it with the same value
-	// the workspace stub reports.
 	u.agentBusyCache.set(true)
 
-	msg := u.toggleInputMode()()
-	require.Equal(t, uiInputModePlan, u.mode, "mode must not change while the agent is busy")
-	require.Empty(t, ws.setMainCalledWith)
-	info, ok := msg.(util.InfoMsg)
-	require.True(t, ok)
-	require.Equal(t, util.InfoTypeWarn, info.Type)
+	applyModeSwitchMsg(u, u.toggleInputMode())
+	require.Equal(t, uiInputModeCode, u.mode)
+	require.Equal(t, permission.PermissionModeYolo, ws.permMode)
+	require.Equal(t, config.AgentCoder, ws.setMainCalledWith)
+}
+
+func TestSwitchPlanToYoloWhileAgentBusy(t *testing.T) {
+	t.Parallel()
+	u, ws := newPlanUI(t, "sess-1")
+	ws.agentReady = true
+	ws.agentBusy = true
+	u.agentBusyCache.set(true)
+
+	applyModeSwitchMsg(u, u.switchPlanToYolo())
+	require.Equal(t, uiInputModeCode, u.mode)
+	require.Equal(t, permission.PermissionModeYolo, ws.permMode)
+	require.Equal(t, config.AgentCoder, ws.setMainCalledWith)
 }
 
 func TestSetInputMode_TracksModeSwitching(t *testing.T) {

@@ -5892,8 +5892,8 @@ func (m *UI) bangPromptFunc(info textarea.PromptInfo) string {
 // toggleInputMode advances the Shift+Tab cycle (code -> plan -> YOLO -> code),
 // reading the position off the current state. Sysadmin is palette-only.
 func (m *UI) toggleInputMode() tea.Cmd {
-	if m.isAgentBusy() || m.modeSwitching {
-		return util.ReportWarn("Agent is busy, please wait before switching input mode...")
+	if m.modeSwitching {
+		return util.ReportInfo("Switching input mode, one moment...")
 	}
 	if m.mode == uiInputModePlan {
 		// Second step: plan -> YOLO coding. A permissive mode carried into
@@ -5917,8 +5917,8 @@ func (m *UI) toggleInputMode() tea.Cmd {
 // carried into plan mode stays on, and the user ends up in full YOLO mode
 // either way.
 func (m *UI) switchPlanToYolo() tea.Cmd {
-	if m.isAgentBusy() || m.modeSwitching {
-		return util.ReportWarn("Agent is busy, please wait before switching input mode...")
+	if m.modeSwitching {
+		return util.ReportInfo("Switching input mode, one moment...")
 	}
 	// Idempotent by design: a sysadmin session carried into plan mode keeps
 	// its mode rather than being knocked down to plain YOLO.

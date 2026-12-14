@@ -98,6 +98,49 @@ func TestModeRace(t *testing.T) {
 	wg.Wait()
 }
 
+func TestQueuedPermissionUsesLatestMode(t *testing.T) {
+	service := NewPermissionService("/tmp", nil, nil).(*permissionService)
+	ctx := t.Context()
+	events := service.Subscribe(ctx)
+	unlock := service.lockScope(ctx, "session")
+	type result struct {
+		granted bool
+		err     error
+	}
+	resultCh := make(chan result, 1)
+	go func() {
+		granted, err := service.Request(ctx, CreatePermissionRequest{
+			SessionID: "session",
+			ToolName:  "bash",
+			Action:    "execute",
+			Path:      "/tmp",
+		})
+		resultCh <- result{granted: granted, err: err}
+	}()
+
+	func() {
+		defer unlock()
+		require.Eventually(t, func() bool {
+			service.requestLocksMu.Lock()
+			defer service.requestLocksMu.Unlock()
+			return service.requestLocks[""].refs == 2
+		}, time.Second, time.Millisecond)
+		service.SetPermissionMode(PermissionModeYolo)
+	}()
+
+	select {
+	case got := <-resultCh:
+		require.NoError(t, got.err)
+		require.True(t, got.granted)
+	case event := <-events:
+		service.Grant(event.Payload)
+		<-resultCh
+		t.Fatal("queued permission request prompted after switching to yolo")
+	case <-time.After(time.Second):
+		t.Fatal("queued permission request did not finish")
+	}
+}
+
 func TestPermissionService_SkipMode(t *testing.T) {
 	t.Run("yolo mode auto-approves non-dangerous commands", func(t *testing.T) {
 		service := NewPermissionService("/tmp", []string{}, nil)

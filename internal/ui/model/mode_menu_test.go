@@ -94,22 +94,33 @@ func TestSelectModeKeepsTheCurrentMode(t *testing.T) {
 	require.Equal(t, permission.PermissionModeYolo, ws.permMode)
 }
 
-// The agent cannot switch mid-run, so moving between planning and coding
-// waits for it, while a change of permission mode alone does not.
 func TestSelectModeWhileAgentBusy(t *testing.T) {
 	t.Parallel()
-	u, ws := newPlanUI(t, "sess-1")
-	u.mode = uiInputModeCode
-	ws.agentBusy = true
-	u.agentBusyCache.set(true)
 
-	info := u.selectMode(dialog.ModePlan)().(util.InfoMsg)
-	require.Equal(t, util.InfoTypeWarn, info.Type)
-	require.Equal(t, uiInputModeCode, u.mode)
-	require.Empty(t, ws.setMainCalledWith)
+	t.Run("agent switch", func(t *testing.T) {
+		u, ws := newPlanUI(t, "sess-1")
+		u.mode = uiInputModeCode
+		ws.agentBusy = true
+		u.agentBusyCache.set(true)
 
-	require.NotNil(t, u.selectMode(dialog.ModeYolo))
-	require.Equal(t, permission.PermissionModeYolo, ws.permMode)
+		applyModeSwitchMsg(u, u.selectMode(dialog.ModePlan))
+		require.Equal(t, uiInputModePlan, u.mode)
+		require.Equal(t, config.AgentPlan, ws.setMainCalledWith)
+	})
+
+	t.Run("permission switch", func(t *testing.T) {
+		u, ws := newPlanUI(t, "sess-1")
+		u.mode = uiInputModeCode
+		ws.agentBusy = true
+		u.agentBusyCache.set(true)
+
+		banner := u.selectMode(dialog.ModeYolo)
+		require.NotNil(t, banner)
+		info, ok := banner().(util.InfoMsg)
+		require.True(t, ok)
+		require.Equal(t, util.InfoTypeYolo, info.Type)
+		require.Equal(t, permission.PermissionModeYolo, ws.permMode)
+	})
 }
 
 func TestSelectModeWhileSwitching(t *testing.T) {

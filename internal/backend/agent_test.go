@@ -232,7 +232,7 @@ func TestSetMainAgent_Success(t *testing.T) {
 	require.Equal(t, "plan", coord.lastMainAgentSet.Load())
 }
 
-func TestSetMainAgent_RejectedWhileBusy(t *testing.T) {
+func TestSetMainAgent_AllowedWhileBusy(t *testing.T) {
 	t.Parallel()
 	b, _ := newTestBackend(t)
 	coord := newBlockingCoordinator()
@@ -240,8 +240,8 @@ func TestSetMainAgent_RejectedWhileBusy(t *testing.T) {
 	ws := insertAgentWorkspace(t, b, coord)
 
 	err := b.SetMainAgent(ws.ID, "plan")
-	require.ErrorIs(t, err, ErrAgentBusy)
-	require.Nil(t, coord.lastMainAgentSet.Load(), "busy agent must not be switched")
+	require.NoError(t, err)
+	require.Equal(t, "plan", coord.lastMainAgentSet.Load())
 }
 
 func TestSetMainAgent_PropagatesCoordinatorError(t *testing.T) {

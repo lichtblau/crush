@@ -416,15 +416,26 @@ func (c *coordinator) currentAgent() SessionAgent {
 }
 
 func (c *coordinator) SetMainAgent(agentName string) error {
-	c.agentMu.Lock()
-	defer c.agentMu.Unlock()
-	agent, ok := c.agents[agentName]
-	if !ok {
-		return fmt.Errorf("%w: %s", errMainAgentNotFound, agentName)
+	for {
+		c.agentMu.Lock()
+		agent, ok := c.agents[agentName]
+		if !ok {
+			c.agentMu.Unlock()
+			return fmt.Errorf("%w: %s", errMainAgentNotFound, agentName)
+		}
+		if agentName == c.mainAgentName {
+			c.agentMu.Unlock()
+			return nil
+		}
+		if c.mainAgent == nil || !c.mainAgent.IsBusy() {
+			c.mainAgent = agent
+			c.mainAgentName = agentName
+			c.agentMu.Unlock()
+			return nil
+		}
+		c.agentMu.Unlock()
+		time.Sleep(10 * time.Millisecond)
 	}
-	c.mainAgent = agent
-	c.mainAgentName = agentName
-	return nil
 }
 
 // MainAgent implements Coordinator.

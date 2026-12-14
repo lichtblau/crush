@@ -3160,14 +3160,14 @@ func (a *sessionAgent) CancelAll() {
 	}
 }
 
-// IsBusy reports whether any session has an active or accepted run.
+// IsBusy reports whether any session has an active, accepted, or queued run.
 func (a *sessionAgent) IsBusy() bool {
 	for ac := range a.activeRequests.Seq() {
 		if ac != nil {
 			return true
 		}
 	}
-	return a.acceptedRuns.Len() > 0
+	return a.acceptedRuns.Len() > 0 || a.messageQueue.Len() > 0
 }
 
 // HasActiveTurn ignores accepts so Run, holding its own, doesn't queue behind itself.

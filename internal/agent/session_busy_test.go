@@ -86,6 +86,16 @@ func TestIsBusy_CoversAcceptedRuns(t *testing.T) {
 	require.False(t, sa.IsBusy())
 }
 
+func TestIsBusy_CoversQueuedHandoff(t *testing.T) {
+	t.Parallel()
+	sa, _ := newCancelTestAgent(t)
+
+	sa.messageQueue.Set("sid", []SessionAgentCall{{Prompt: "next"}})
+	require.True(t, sa.IsBusy())
+	sa.messageQueue.Del("sid")
+	require.False(t, sa.IsBusy())
+}
+
 // A sub-agent runs on its own agent instance, so the main agent knows
 // nothing of its session. trackSubSession registers it as live.
 func TestCoordinatorIsSessionBusy_LiveSubSession(t *testing.T) {

@@ -120,7 +120,7 @@ func (m *UI) currentMode() dialog.Mode {
 // selectMode switches to the mode picked in the mode menu. Plan keeps the
 // permission mode, as the Shift+Tab cycle does, while each coding mode codes
 // with exactly its own. Only moving between planning and coding switches
-// agents, so only that waits for the agent to finish.
+// agents.
 func (m *UI) selectMode(target dialog.Mode) tea.Cmd {
 	if target == m.currentMode() {
 		return nil
@@ -129,9 +129,6 @@ func (m *UI) selectMode(target dialog.Mode) tea.Cmd {
 		return util.ReportInfo("Switching input mode, one moment...")
 	}
 	planning := m.mode == uiInputModePlan
-	if (target == dialog.ModePlan) != planning && m.isAgentBusy() {
-		return util.ReportWarn("Agent is busy, please wait before switching input mode...")
-	}
 	if target == dialog.ModePlan {
 		return m.setInputMode(uiInputModePlan)
 	}

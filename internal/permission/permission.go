@@ -341,6 +341,9 @@ func (s *permissionService) Request(ctx context.Context, opts CreatePermissionRe
 
 	unlock := s.lockScope(ctx, opts.SessionID)
 	defer unlock()
+	if s.PermissionMode().SkipsPrompts() {
+		return true, nil
+	}
 
 	// tell the UI that a permission was requested
 	s.notificationBroker.Publish(pubsub.CreatedEvent, PermissionNotification{
