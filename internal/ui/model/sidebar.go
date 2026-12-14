@@ -106,7 +106,7 @@ func (m *UI) sidebarFilesSection(cwd string, width int) string {
 // state (scrollability, max offset, clamp) before drawing. This keeps all
 // state mutation in the update path rather than in the draw function.
 func (m *UI) updateSidebarScrollState() {
-	if m.session == nil || m.isCompact {
+	if m.isCompact || (m.session == nil && m.state != uiLanding) {
 		return
 	}
 
@@ -117,7 +117,11 @@ func (m *UI) updateSidebarScrollState() {
 
 	contentWidth := max(width-2, 1)
 
-	title := t.Sidebar.SessionTitle.Width(contentWidth).MaxHeight(2).Render(m.session.Title)
+	sessionTitle := "New Session"
+	if m.session != nil {
+		sessionTitle = m.session.Title
+	}
+	title := t.Sidebar.SessionTitle.Width(contentWidth).MaxHeight(2).Render(sessionTitle)
 	cwd := common.PrettyPathWithBranch(t, m.com.Workspace.WorkingDir(), m.gitBranchLabel(), contentWidth)
 	contentHeight := height
 
@@ -195,7 +199,7 @@ func sidebarInnerArea(area image.Rectangle, surface lipgloss.Style) image.Rectan
 // virtual-scrolling content area with an auto-hiding scrollbar. While the
 // sidebar is focused, the scrollbar stays visible.
 func (m *UI) drawSidebar(scr uv.Screen, area uv.Rectangle) {
-	if m.session == nil {
+	if m.session == nil && m.state != uiLanding {
 		return
 	}
 

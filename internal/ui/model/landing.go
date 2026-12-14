@@ -19,11 +19,13 @@ func (m *UI) selectedLargeModel() *workspace.AgentModel {
 	return nil
 }
 
-// landingView renders the landing page view showing the current working
-// directory, model information, and LSP/MCP status in a two-column layout.
+// landingView renders the landing page details when no sidebar is visible.
 func (m *UI) landingView() string {
 	t := m.com.Styles
 	width := m.layout.main.Dx()
+	if !m.layout.sidebar.Empty() {
+		return ""
+	}
 	cwd := common.PrettyPathInline(t, m.com.Workspace.WorkingDir(), m.gitBranchLabel(), width)
 	model := m.modelInfo(width)
 

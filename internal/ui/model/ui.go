@@ -4569,7 +4569,7 @@ func (m *UI) drawBackdrop(scr uv.Screen, area uv.Rectangle) *tea.Cursor {
 		m.renderPills()
 	}
 
-	if m.state == uiChat && m.hasSession() && !m.isCompact {
+	if !m.isCompact && !layout.sidebar.Empty() && (m.state == uiLanding || m.hasSession()) {
 		m.updateSidebarScrollState()
 	}
 
@@ -4586,6 +4586,9 @@ func (m *UI) drawBackdrop(scr uv.Screen, area uv.Rectangle) *tea.Cursor {
 
 	case uiLanding:
 		m.drawHeader(scr, layout.header)
+		if !layout.sidebar.Empty() {
+			m.drawSidebar(scr, layout.sidebar)
+		}
 		main := uv.NewStyledString(m.landingView())
 		main.Draw(scr, layout.main)
 
@@ -4598,7 +4601,11 @@ func (m *UI) drawBackdrop(scr uv.Screen, area uv.Rectangle) *tea.Cursor {
 				m.inlineCursor = m.activeInline.Draw(scr, layout.editor)
 			}
 		} else {
-			m.drawComposer(scr, layout.editor, scr.Bounds().Dx())
+			editorWidth := scr.Bounds().Dx()
+			if !layout.sidebar.Empty() {
+				editorWidth -= layout.sidebar.Dx()
+			}
+			m.drawComposer(scr, layout.editor, editorWidth)
 			m.inlineCursor = nil
 		}
 
@@ -5406,11 +5413,20 @@ func (m *UI) generateLayout(w, h int) uiLayout {
 		// editor
 		// ------
 		// help
-		var headerRect, mainRect image.Rectangle
+		var headerRect, mainRect, sideRect image.Rectangle
 		layout.Vertical(
 			layout.Len(landingHeaderHeight),
 			layout.Fill(1),
 		).Split(appRect).Assign(&headerRect, &mainRect)
+		showSidebar := !m.forceCompactMode && w >= compactModeWidthBreakpoint && h >= compactModeHeightBreakpoint
+		if showSidebar {
+			layout.Horizontal(
+				layout.Len(mainRect.Dx()-sidebarWidth),
+				layout.Fill(1),
+			).Split(mainRect).Assign(&mainRect, &sideRect)
+			sideRect.Max.Y = helpRect.Min.Y
+			sideRect.Min.X += 1
+		}
 		var editorRect image.Rectangle
 		editorHeight := m.fitInlineEditorHeight(editorHeight, mainRect.Dy(), 0)
 		layout.Vertical(
@@ -5419,7 +5435,15 @@ func (m *UI) generateLayout(w, h int) uiLayout {
 		).Split(mainRect).Assign(&mainRect, &editorRect)
 		// Remove extra padding from editor (but keep it for header and main)
 		editorRect.Min.X -= 1
-		editorRect.Max.X += 1
+		if showSidebar {
+			mainRect.Max.X -= 1
+			if m.activeInline == nil && m.composerBackground() != (lipgloss.NoColor{}) && editorRect.Dy() > 1 {
+				sideRect.Max.Y = max(sideRect.Min.Y, editorRect.Min.Y+1)
+			}
+			uiLayout.sidebar = sideRect
+		} else {
+			editorRect.Max.X += 1
+		}
 		uiLayout.header = headerRect
 		uiLayout.main = mainRect
 		uiLayout.editor = editorRect
