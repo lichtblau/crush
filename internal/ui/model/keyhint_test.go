@@ -36,37 +36,34 @@ func (m labelKeyMap) FullHelp() [][]key.Binding { return [][]key.Binding{m.bindi
 // the glyph path run on whatever platform executes the test.
 func TestHintSurfacesFollowKeyGlyphsOption(t *testing.T) {
 	tests := []struct {
-		name       string
-		glyphs     bool
-		header     string
-		onboarding string
-		pills      string
-		quit       string
-		paste      string
-		mode       string
-		gone       []string
+		name   string
+		glyphs bool
+		header string
+		pills  string
+		quit   string
+		paste  string
+		mode   string
+		gone   []string
 	}{
 		{
-			name:       "on",
-			glyphs:     true,
-			header:     "⌃c i",
-			onboarding: "⌥x",
-			pills:      "⌃c t",
-			quit:       "⌃x ⌃c",
-			paste:      "⌃⇧v",
-			mode:       "⌃c tab",
-			gone:       []string{"ctrl", "shift", "alt"},
+			name:   "on",
+			glyphs: true,
+			header: "⌃c i",
+			pills:  "⌃c t",
+			quit:   "⌃x ⌃c",
+			paste:  "⌃⇧v",
+			mode:   "⌃c tab",
+			gone:   []string{"ctrl", "shift", "alt"},
 		},
 		{
-			name:       "off",
-			glyphs:     false,
-			header:     "C-c i",
-			onboarding: "M-x",
-			pills:      "C-c t",
-			quit:       "C-x C-c",
-			paste:      "C-S-v",
-			mode:       "C-c TAB",
-			gone:       []string{"⌃", "⌥", "⇧"},
+			name:   "off",
+			glyphs: false,
+			header: "C-c i",
+			pills:  "C-c t",
+			quit:   "C-x C-c",
+			paste:  "C-S-v",
+			mode:   "C-c TAB",
+			gone:   []string{"⌃", "⌥", "⇧"},
 		},
 	}
 	for _, tt := range tests {
@@ -79,16 +76,6 @@ func TestHintSurfacesFollowKeyGlyphsOption(t *testing.T) {
 				got := renderHeaderDetails(u.com, u.session, 0, false, true, 120, nil, nil, "", 0, 0, 0)
 
 				require.Contains(t, ansi.Strip(got), tt.header)
-			})
-
-			t.Run("onboarding", func(t *testing.T) {
-				u := newTestUI()
-				u.keyMap = DefaultKeyMap()
-				u.com.Workspace = &testWorkspace{cfg: &config.Config{
-					Options: &config.Options{InitializeAs: "AGENTS.md"},
-				}}
-
-				require.Contains(t, ansi.Strip(u.initializeView()), tt.onboarding)
 			})
 
 			t.Run("pills", func(t *testing.T) {

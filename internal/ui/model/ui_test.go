@@ -3,12 +3,10 @@ package model
 import (
 	"context"
 	"image"
-	"slices"
 	"strconv"
 	"strings"
 	"testing"
 
-	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/textarea"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/catwalk/v3/pkg/catwalk"
@@ -338,15 +336,17 @@ func newTestUIWithConfig(t *testing.T, cfg *config.Config) *UI {
 // testWorkspace is a minimal [workspace.Workspace] stub for unit tests.
 type testWorkspace struct {
 	workspace.Workspace
-	cfg               *config.Config
-	setMainCalledWith string
-	updateCalls       int
-	agentReady        bool
-	agentBusy         bool
-	runPrompts        []string
-	permMode          permission.PermissionMode
-	runHidden         []bool
-	compactCalls      []bool
+	cfg                         *config.Config
+	projectNeedsInitialization  bool
+	markProjectInitializedCalls int
+	setMainCalledWith           string
+	updateCalls                 int
+	agentReady                  bool
+	agentBusy                   bool
+	runPrompts                  []string
+	permMode                    permission.PermissionMode
+	runHidden                   []bool
+	compactCalls                []bool
 
 	// Calls the checkpoint handoff drives, recorded so the tests can assert
 	// which workspace method each answer reaches.
@@ -357,6 +357,19 @@ type testWorkspace struct {
 
 func (w *testWorkspace) Config() *config.Config {
 	return w.cfg
+}
+
+func (w *testWorkspace) ShouldOnboard() bool {
+	return false
+}
+
+func (w *testWorkspace) ProjectNeedsInitialization() (bool, error) {
+	return w.projectNeedsInitialization, nil
+}
+
+func (w *testWorkspace) MarkProjectInitialized() error {
+	w.markProjectInitializedCalls++
+	return nil
 }
 
 func (w *testWorkspace) WorkingDir() string {
@@ -593,25 +606,47 @@ func TestToggleSidebarKeyBinding(t *testing.T) {
 	require.Contains(t, fullHelp, "toggle sidebar")
 }
 
-func TestInitializeHelpListsQuitOnce(t *testing.T) {
+func TestNewSkipsInitializationPrompt(t *testing.T) {
+	providers := csync.NewMap[string, config.ProviderConfig]()
+	providers.Set("test", config.ProviderConfig{ID: "test"})
+	ws := &testWorkspace{
+		cfg: &config.Config{
+			Providers: providers,
+			Models: map[config.SelectedModelType]config.SelectedModel{
+				config.SelectedModelTypeLarge: {Provider: "test"},
+			},
+			Options: &config.Options{TUI: &config.TUIOptions{}},
+		},
+		projectNeedsInitialization: true,
+	}
+
+	u := New(common.DefaultCommon(ws), "", false)
+
+	require.Equal(t, uiLanding, u.state)
+	require.Equal(t, uiFocusEditor, u.focus)
+}
+
+func TestSkipInitializeProject(t *testing.T) {
 	t.Parallel()
 
-	u := newTestUI()
-	u.keyMap = DefaultKeyMap()
-	u.attachments = attachments.New(nil, attachments.Keymap{})
-	u.state = uiInitialize
+	for _, tt := range []struct {
+		name      string
+		needsInit bool
+		wantMarks int
+	}{
+		{name: "needed", needsInit: true, wantMarks: 1},
+		{name: "not needed"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			ws := &testWorkspace{projectNeedsInitialization: tt.needsInit}
+			u := newTestUI()
+			u.com.Workspace = ws
 
-	quits := func(binds []key.Binding) int {
-		n := 0
-		for _, b := range binds {
-			if b.Help().Desc == "quit" {
-				n++
-			}
-		}
-		return n
+			require.Nil(t, u.skipInitializeProject()())
+			require.Equal(t, tt.wantMarks, ws.markProjectInitializedCalls)
+		})
 	}
-	require.Equal(t, 1, quits(u.ShortHelp()))
-	require.Equal(t, 1, quits(slices.Concat(u.FullHelp()...)))
 }
 
 func TestHandlePlanHandoff_NoMarkerNoInline(t *testing.T) {

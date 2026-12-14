@@ -240,7 +240,7 @@ func TestModeMenuLocalNavigation(t *testing.T) {
 func TestModeMenuOnlyWithAnEditor(t *testing.T) {
 	t.Parallel()
 	u, _ := newModeMenuTestUI(t)
-	u.state = uiInitialize
+	u.state = uiOnboarding
 	u.openModeMenu(false)
 	require.False(t, u.dialog.ContainsDialog(dialog.ModeMenuID))
 }

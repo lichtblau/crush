@@ -143,7 +143,6 @@ type uiState uint8
 // Possible uiState values.
 const (
 	uiOnboarding uiState = iota
-	uiInitialize
 	uiLanding
 	uiChat
 )
@@ -476,11 +475,6 @@ type UI struct {
 
 	// Chat components
 	chat *Chat
-
-	// onboarding state
-	onboarding struct {
-		yesInitializeSelected bool
-	}
 
 	// lspStates / lspDiagnostics memoize the workspace LSP state and
 	// per-server severity counts (each probe behind them is a synchronous
@@ -817,9 +811,6 @@ func New(com *common.Common, initialSessionID string, continueLast bool) *UI {
 	// Initialize compact mode from config
 	ui.forceCompactMode = com.Config().Options.TUI.CompactMode
 
-	// set onboarding state defaults
-	ui.onboarding.yesInitializeSelected = true
-
 	desiredState := uiLanding
 	desiredFocus := uiFocusEditor
 	// Onboard while nothing can serve a request: that includes the case
@@ -827,8 +818,6 @@ func New(com *common.Common, initialSessionID string, continueLast bool) *UI {
 	// picker still lists their models and selecting one opens the sign-in.
 	if com.Workspace.ShouldOnboard() || !com.Config().HasUsableSelection() {
 		desiredState = uiOnboarding
-	} else if n, _ := com.Workspace.ProjectNeedsInitialization(); n {
-		desiredState = uiInitialize
 	}
 
 	// set initial state
@@ -861,6 +850,9 @@ func (m *UI) Init() tea.Cmd {
 		if cmd := m.openModelsDialog(); cmd != nil {
 			cmds = append(cmds, cmd)
 		}
+	}
+	if m.state == uiLanding {
+		cmds = append(cmds, m.skipInitializeProject())
 	}
 	// load the user commands async
 	cmds = append(cmds, m.loadCustomCommands())
@@ -4083,11 +4075,6 @@ func (m *UI) handleKeyPressMsg(msg tea.KeyPressMsg) tea.Cmd {
 	switch m.state {
 	case uiOnboarding:
 		return tea.Batch(cmds...)
-	case uiInitialize:
-		if m.keyMatcher.Sequence() == "" {
-			cmds = append(cmds, m.updateInitializeView(msg)...)
-		}
-		return tea.Batch(cmds...)
 	case uiChat, uiLanding:
 		switch m.focus {
 		case uiFocusEditor:
@@ -4600,12 +4587,6 @@ func (m *UI) drawBackdrop(scr uv.Screen, area uv.Rectangle) *tea.Cursor {
 		// NOTE: Onboarding flow will be rendered as dialogs below, but
 		// positioned at the bottom left of the screen.
 
-	case uiInitialize:
-		m.drawHeader(scr, layout.header)
-
-		main := uv.NewStyledString(m.initializeView())
-		main.Draw(scr, layout.main)
-
 	case uiLanding:
 		m.drawHeader(scr, layout.header)
 		main := uv.NewStyledString(m.landingView())
@@ -4855,7 +4836,6 @@ func (m *UI) ShortHelp() []key.Binding {
 	}
 
 	switch m.state {
-	case uiInitialize:
 	case uiChat:
 		// Show cancel binding if agent is busy.
 		if m.isAgentBusy() {
@@ -4988,7 +4968,6 @@ func (m *UI) FullHelp() [][]key.Binding {
 	}
 
 	switch m.state {
-	case uiInitialize:
 	case uiChat:
 		// Show cancel binding if agent is busy.
 		if m.isAgentBusy() {
@@ -5389,7 +5368,7 @@ func (m *UI) generateLayout(w, h int) uiLayout {
 	appRect.Min.X += 1
 	appRect.Max.X -= 1
 
-	if slices.Contains([]uiState{uiOnboarding, uiInitialize, uiLanding}, m.state) {
+	if slices.Contains([]uiState{uiOnboarding, uiLanding}, m.state) {
 		// extra padding on left and right for these states
 		appRect.Min.X += 1
 		appRect.Max.X -= 1
@@ -5402,7 +5381,7 @@ func (m *UI) generateLayout(w, h int) uiLayout {
 
 	// Handle different app states
 	switch m.state {
-	case uiOnboarding, uiInitialize:
+	case uiOnboarding:
 		// Layout
 		//
 		// header
